@@ -1,0 +1,15 @@
+# Local development override:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+services:
+  planner:
+    environment:
+      ENV: local
+      COOKIE_SECURE: "false"
+      PUBLIC_BASE_URL: http://127.0.0.1:8000
+      TRUST_CLOUDFLARE_ACCESS: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  cloudflared:
+    profiles:
+      - tunnel

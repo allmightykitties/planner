@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0a0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="planner" />
+  <title>planner · 2027 Life & Money Mission-Control</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0c0a0f;
+      --bg-alt: #120d16;
+      --glass-bg: rgba(255, 255, 255, 0.036);
+      --glass-bg-strong: rgba(20, 15, 26, 0.94);
+      --glass-border: rgba(255, 255, 255, 0.085);
+      --glass-border-hover: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --text-soft: rgba(248, 250, 252, 0.8);
+      --muted: rgba(248, 250, 252, 0.56);
+      --subtle: rgba(248, 250, 252, 0.42);
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+      --violet: #8b5cf6;
+      --emerald: #10b981;
+      --sky: #38bdf8;
+      --peach: #fb923c;
+      --font: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --led: 'Silkscreen', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; min-height: 100vh;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse 65% 50% at 88% 92%, rgba(244, 63, 94, 0.20), transparent 62%),
+        radial-gradient(ellipse 55% 45% at 10% 8%, rgba(139, 92, 246, 0.16), transparent 60%),
+        radial-gradient(ellipse 45% 40% at 78% 8%, rgba(245, 158, 11, 0.12), transparent 58%),
+        radial-gradient(ellipse 50% 45% at 18% 88%, rgba(16, 185, 129, 0.10), transparent 62%);
+      background-attachment: fixed;
+      color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.26); }
+
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .subtle { color: var(--subtle); font-size: 11px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .wrap { flex-wrap: wrap; }
+    .grow { flex: 1; min-width: 0; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    button, input, select, textarea { font-family: inherit; color: var(--text); }
+    select option { background: #140f1a; color: #f8fafc; }
+
+    .glass-card {
+      background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border); border-radius: 20px;
+      box-shadow: 0 12px 36px -14px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.06);
+      transition: border-color 0.22s ease, transform 0.18s ease, background-color 0.22s ease;
+    }
+    .glass-card:hover { border-color: var(--glass-border-hover); }
+    .hero-date-card {
+      background: linear-gradient(135deg, rgba(244,63,94,0.88) 0%, rgba(159,18,57,0.78) 52%, rgba(26,14,28,0.92) 100%);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 16px 40px -12px rgba(244,63,94,0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+      border-radius: 20px; padding: 20px; min-height: 164px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    /* Sticky Top Header */
+    .top-header {
+      position: sticky; top: 0; z-index: 40;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      background: rgba(12,10,15,0.82); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      padding-top: var(--safe-top);
+    }
+    .header-inner {
+      max-width: 1440px; margin: 0 auto; padding: 0 24px; height: 64px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand-badge {
+      width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--rose), var(--amber), var(--violet));
+      display: grid; place-items: center; box-shadow: 0 8px 22px -6px rgba(244,63,94,0.45);
+    }
+    .brand-name { font-size: 17px; font-weight: 800; letter-spacing: -0.025em; }
+    .year-chip { padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: #fcd34d; }
+
+    .nav-pill-bar {
+      display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+      background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.09); overflow-x: auto;
+    }
+    .nav-tab {
+      padding: 6px 15px; border-radius: 999px; border: none; background: transparent;
+      color: rgba(255,255,255,0.65); font-size: 12px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; transition: all 150ms ease;
+    }
+    .nav-tab:hover { color: #fff; }
+    .nav-tab.active { background: #fff; color: #0c0a0f; box-shadow: 0 2px 12px rgba(255,255,255,0.18); }
+
+    .mobile-nav { display: none; padding: 0 12px 10px; gap: 4px; overflow-x: auto; }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; background: rgba(16,185,129,0.1);
+      border: 1px solid rgba(16,185,129,0.28); color: #6ee7b7;
+    }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: #34d399; animation: pulseDot 2s infinite; }
+    .sync-pill.saving { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.32); color: #fcd34d; }
+    .sync-pill.saving .sync-dot { background: #fbbf24; }
+    .sync-pill.error { background: rgba(244,63,94,0.14); border-color: rgba(244,63,94,0.38); color: #fda4af; }
+    .sync-pill.error .sync-dot { background: #f43f5e; animation: none; }
+    @keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+    .main-wrap { max-width: 1440px; margin: 0 auto; padding: 24px 24px calc(68px + var(--safe-bottom)); }
+    .tab-panel { animation: fadeSlide 0.22s ease-out; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06); font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: background 140ms ease, filter 140ms ease, transform 80ms ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.12); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-magic { border: none; background: linear-gradient(90deg, var(--rose), var(--amber), var(--rose)); background-size: 200% auto; color: #fff; box-shadow: 0 8px 24px -8px rgba(244,63,94,0.5); }
+    .btn-magic:hover { filter: brightness(1.08); }
+    .btn-emerald { background: rgba(16,185,129,0.2); border-color: rgba(16,185,129,0.38); color: #a7f3d0; }
+    .btn-emerald:hover { background: rgba(16,185,129,0.3); }
+    .btn-emerald-solid { border: none; background: linear-gradient(90deg, var(--emerald), #0ea5e9); color: #fff; box-shadow: 0 8px 20px -8px rgba(16,185,129,0.45); }
+    .btn-amber { background: rgba(245,158,11,0.2); border-color: rgba(245,158,11,0.38); color: #fde68a; }
+    .btn-rose { background: rgba(244,63,94,0.2); border-color: rgba(244,63,94,0.38); color: #fecdd3; }
+    .btn-violet { background: rgba(139,92,246,0.2); border-color: rgba(139,92,246,0.38); color: #ddd6fe; }
+    .btn-white { background: #fff; color: #0c0a0f; border: none; }
+    .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 999px; }
+    .btn-sm { padding: 5px 10px; font-size: 11px; }
+    .btn-sq { border-radius: 11px; }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 4px 7px; }
+    .btn-ghost:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .kbd { font-family: ui-monospace, Menlo, monospace; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,0.28); }
+
+    .input, .select, .textarea {
+      width: 100%; padding: 9px 12px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.4);
+      font-size: 12.5px; color: #fff; outline: none; color-scheme: dark;
+      transition: border-color 140ms ease;
+    }
+    .input::placeholder, .textarea::placeholder { color: rgba(255,255,255,0.35); }
+    .input:focus, .select:focus, .textarea:focus { border-color: rgba(244,63,94,0.65); }
+    .select { background-color: #140f1a; }
+
+    /* Login */
+    .login-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+    .login-card { width: 100%; max-width: 400px; padding: 30px 26px; }
+    .field { margin-top: 12px; }
+    .field label { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 5px; }
+    .form-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .form-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .alert { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 12.5px; background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.38); color: #fecdd3; }
+    .alert-warn { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+
+    /* Layout Grids */
+    .h1 { margin: 0; font-size: clamp(26px, 2.8vw, 34px); font-weight: 800; letter-spacing: -0.03em; }
+    .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+    .col-4 { grid-column: span 4; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .col-5 { grid-column: span 5; min-width: 0; }
+    .col-6 { grid-column: span 6; min-width: 0; }
+    .col-7 { grid-column: span 7; min-width: 0; }
+    .col-8 { grid-column: span 8; min-width: 0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .pad { padding: 20px; }
+    .pad-sm { padding: 16px; }
+    .card-h { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin: 0; }
+    .grow-col { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .day-btn { width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.16); color: #fff; font-size: 15px; display: grid; place-items: center; cursor: pointer; }
+    .date-big { font-size: 48px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.02; }
+
+    /* Plasma Hero Orb */
+    .orb-card { padding: 22px; min-height: 256px; display: grid; place-items: center; }
+    .orb-shell { position: relative; width: 224px; height: 224px; display: flex; align-items: center; justify-content: center; }
+    .orb-plasma {
+      position: relative; width: 170px; height: 170px; border-radius: 50%; overflow: hidden;
+      background: radial-gradient(circle at 35% 30%, #2d1628 0%, #0f0a14 78%);
+      box-shadow: 0 0 42px rgba(244,63,94,0.32), 0 0 80px rgba(139,92,246,0.18), inset 0 0 28px rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .orb-plasma::before {
+      content: ''; position: absolute; inset: -38%;
+      background: conic-gradient(from 0deg, rgba(244,63,94,0.82), rgba(245,158,11,0.72), rgba(139,92,246,0.75), rgba(16,185,129,0.45), rgba(244,63,94,0.82));
+      filter: blur(22px); animation: spinSlow 14s linear infinite; opacity: 0.78;
+    }
+    .orb-plasma::after {
+      content: ''; position: absolute; inset: 10px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 24%, rgba(255,255,255,0.2), transparent 40%), rgba(12,10,15,0.62);
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .led-rose { font-family: var(--led); color: #fda4af; text-shadow: 0 0 12px rgba(244,63,94,0.8), 0 0 26px rgba(244,63,94,0.4); font-size: 36px; line-height: 1.05; }
+    .led-amber { font-family: var(--led); color: #fcd34d; text-shadow: 0 0 12px rgba(245,158,11,0.8), 0 0 26px rgba(245,158,11,0.4); font-size: 36px; line-height: 1.05; }
+
+    /* Rows & Controls */
+    .item-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,0.032); border: 1px solid rgba(255,255,255,0.05); transition: background 140ms ease; }
+    .item-row:hover { background: rgba(255,255,255,0.07); }
+    .item-btn { display: flex; align-items: center; gap: 9px; background: none; border: none; padding: 0; text-align: left; flex: 1; min-width: 0; cursor: pointer; }
+    .ring-chk { width: 17px; height: 17px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.32); display: grid; place-items: center; flex-shrink: 0; font-size: 9px; font-weight: 800; color: #fff; }
+    .done-text { text-decoration: line-through; color: rgba(255,255,255,0.4); }
+    .s-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .bar-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 240ms ease; }
+    .bars-7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 104px; align-items: end; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 5px; }
+    .bar-rect { width: 100%; border-radius: 7px; min-height: 8px; }
+    .tap-bars { display: flex; align-items: flex-end; gap: 6px; height: 36px; }
+    .tap-bar { flex: 1; border: none; border-radius: 6px; cursor: pointer; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); font-size: 11.5px; }
+    .chip-tag { font-size: 9.5px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.72); }
+
+    /* Week & Year */
+    .week-grid { display: grid; grid-template-columns: repeat(7, minmax(145px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+    .week-col { padding: 14px; display: flex; flex-direction: column; justify-content: space-between; min-height: 210px; }
+    .week-col.is-today { border-color: rgba(244,63,94,0.7); box-shadow: 0 10px 26px -10px rgba(244,63,94,0.22); }
+    .hm-scroll { overflow-x: auto; padding-bottom: 4px; }
+    .hm-inner { min-width: 820px; display: flex; flex-direction: column; gap: 6px; }
+    .hm-row { display: grid; grid-template-columns: 42px repeat(31, minmax(0, 1fr)); gap: 4px; align-items: center; }
+    .year-tile { aspect-ratio: 1/1; border-radius: 6px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.045); font-size: 9px; color: rgba(255,255,255,0.42); display: grid; place-items: center; cursor: pointer; padding: 0; transition: transform 140ms ease; }
+    .year-tile:hover { transform: scale(1.18); z-index: 6; border-color: rgba(255,255,255,0.55); color: #fff; }
+    .year-tile.is-today { outline: 2px solid #fff; outline-offset: 1px; font-weight: 700; color: #fff; }
+
+    /* Ledger & Segmented Type Bar */
+    .ledger-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+    .ledger-scroll { overflow-x: auto; }
+    .ledger-table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 12px; text-align: left; }
+    .ledger-table th { padding: 8px 10px 8px 0; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255,255,255,0.42); font-weight: 600; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .ledger-table td { padding: 10px 10px 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .ledger-table tr:hover td { background: rgba(255,255,255,0.03); }
+    .tx-type-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.1); }
+    .tx-type-btn { padding: 6px 4px; border-radius: 8px; border: none; background: transparent; color: rgba(255,255,255,0.6); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .tx-type-btn.active { background: #fff; color: #0c0a0f; }
+
+    /* Balance & Pace */
+    .step-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-radius: 9px; background: rgba(255,255,255,0.05); font-size: 12px; }
+    input[type="range"].pillar-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.12); outline: none; }
+    input[type="range"].pillar-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 0 10px rgba(255,255,255,0.55); }
+    .budget-bar { width: 100%; height: 40px; border-radius: 12px; background: rgba(0,0,0,0.38); border: 1px solid rgba(255,255,255,0.1); display: flex; gap: 2px; padding: 4px; overflow: hidden; }
+    .budget-seg { height: 100%; border-radius: 7px; }
+    .mini-box { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 10px 12px; }
+    .mini-box label { font-size: 10.5px; color: var(--subtle); display: block; margin-bottom: 4px; }
+    .mini-box input { width: 100%; background: transparent; border: none; outline: none; font-size: 18px; font-weight: 700; color: #fff; padding: 0; }
+
+    /* Modals & Toast */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(6,4,9,0.76); backdrop-filter: blur(10px); display: grid; place-items: start center; padding: calc(52px + var(--safe-top)) 16px 24px; overflow-y: auto; }
+    .modal-card { width: 100%; max-width: 560px; padding: 22px; background: var(--glass-bg-strong); border: 1px solid rgba(255,255,255,0.14); border-radius: 20px; }
+    .modal-sm { max-width: 440px; }
+    .toast { position: fixed; bottom: calc(20px + var(--safe-bottom)); right: 20px; z-index: 80; display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-radius: 12px; background: #fff; color: #0c0a0f; font-size: 12px; font-weight: 700; box-shadow: 0 20px 50px rgba(0,0,0,0.55); max-width: min(92vw, 440px); }
+    .toast-undo { background: #0c0a0f; color: #fff; border: none; border-radius: 7px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+    @media (max-width: 1120px) { .col-4 { grid-column: span 6; } .grid-3 { grid-template-columns: repeat(2, 1fr); } .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 820px) {
+      .desktop-nav { display: none; }
+      .mobile-nav { display: flex; }
+      .header-inner { padding: 0 14px; }
+      .main-wrap { padding: 16px 14px calc(68px + var(--safe-bottom)); }
+      .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: span 12; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .ledger-filters { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) { .form-2, .form-3 { grid-template-columns: 1fr; } .hide-sm { display: none; } }
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <section id="login-view" class="login-shell hidden">
+    <form id="login-form" class="glass-card login-card" autocomplete="on">
+      <div class="row" style="margin-bottom:18px;gap:12px;">
+        <div class="brand-badge"><svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3M3 12h3m12 0h3m-2.6-6.4-2.1 2.1M7.7 16.3l-2.1 2.1m0-12.8 2.1 2.1m8.6 8.6 2.1 2.1"/></svg></div>
+        <div><div class="brand-name">planner</div><div class="subtle">2027 Life & Money Mission-Control</div></div>
+      </div>
+      <div class="field"><label for="login-username">Username</label><input id="login-username" class="input" type="text" autocomplete="username" required value="owner" /></div>
+      <div class="field"><label for="login-password">Password</label><input id="login-password" class="input" type="password" autocomplete="current-password" required placeholder="••••••••••" /></div>
+      <div id="totp-field" class="field hidden"><label for="login-totp">Authenticator Code (6 digits)</label><input id="login-totp" class="input mono" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" /></div>
+      <div id="login-error" class="alert hidden"></div>
+      <button id="login-submit" class="btn btn-magic" type="submit" style="width:100%;margin-top:20px;padding:11px;">Sign in</button>
+    </form>
+  </section>
+
+  <!-- APP -->
+  <div id="app-view" class="hidden">
+    <header class="top-header">
+      <div class="header-inner">
+        <div class="row" style="gap:10px;flex-shrink:0;">
+          <div class="brand-badge"><svg width="18" height="18" fill="none" stroke="#fff" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3M3 12h3m12 0h3m-2.6-6.4-2.1 2.1M7.7 16.3l-2.1 2.1m0-12.8 2.1 2.1m8.6 8.6 2.1 2.1"/></svg></div>
+          <span class="brand-name">planner</span>
+          <span class="year-chip tabular">2027</span>
+        </div>
+        <nav class="nav-pill-bar desktop-nav" aria-label="Primary Navigation">
+          <button class="nav-tab active" data-tab="today" type="button">Today</button>
+          <button class="nav-tab" data-tab="week" type="button">Week</button>
+          <button class="nav-tab" data-tab="year" type="button">Year</button>
+          <button class="nav-tab" data-tab="goals" type="button">Goals</button>
+          <button class="nav-tab" data-tab="money" type="button">Money</button>
+          <button class="nav-tab" data-tab="balance" type="button">Balance</button>
+        </nav>
+        <div class="row" style="flex-shrink:0;">
+          <span id="sync-pill" class="sync-pill hide-sm"><span class="sync-dot"></span><span id="sync-text">Synced</span></span>
+          <button id="open-magic" class="btn btn-magic" type="button"><span>✨ Magic</span><kbd class="kbd hide-sm">⌘K</kbd></button>
+          <button id="open-settings" class="btn btn-icon" type="button" title="Settings" aria-label="Settings">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="mobile-nav" aria-label="Mobile Navigation">
+        <button class="nav-tab active" data-tab="today" type="button">Today</button>
+        <button class="nav-tab" data-tab="week" type="button">Week</button>
+        <button class="nav-tab" data-tab="year" type="button">Year</button>
+        <button class="nav-tab" data-tab="goals" type="button">Goals</button>
+        <button class="nav-tab" data-tab="money" type="button">Money</button>
+        <button class="nav-tab" data-tab="balance" type="button">Balance</button>
+      </div>
+    </header>
+
+    <main class="main-wrap">
+      <div id="conflict-banner" class="alert alert-warn row-between hidden" style="margin:0 0 16px;">
+        <span>Another device or Telegram updated your planner.</span>
+        <button id="reload-latest" class="btn btn-sm" type="button">Reload latest</button>
+      </div>
+      <div id="tab-content"></div>
+    </main>
+  </div>
+
+  <!-- TRANSACTION MODAL (+ Log Money / Edit) -->
+  <div id="tx-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Log Money">
+    <form id="tx-form" class="modal-card">
+      <div class="row-between" style="margin-bottom:14px;"><strong id="tx-modal-title" style="font-size:18px;">Log Money</strong><button class="btn btn-icon btn-sm" data-close="tx-modal" type="button">✕</button></div>
+      <input type="hidden" id="tx-id" />
+      <div class="tx-type-bar" id="tx-type-bar">
+        <button type="button" data-txtype="expense" class="tx-type-btn active">Expense</button>
+        <button type="button" data-txtype="income" class="tx-type-btn">Income</button>
+        <button type="button" data-txtype="transfer" class="tx-type-btn">Transfer</button>
+        <button type="button" data-txtype="debt_payment" class="tx-type-btn">Debt</button>
+        <button type="button" data-txtype="goal_deposit" class="tx-type-btn">Goal</button>
+      </div>
+      <div class="form-2">
+        <div class="field"><label for="tx-amount">Amount</label><input id="tx-amount" class="input tabular" type="number" step="0.01" min="0.01" required placeholder="0.00" style="font-size:16px;font-weight:700;" /></div>
+        <div class="field"><label for="tx-date">Date</label><input id="tx-date" class="input" type="date" required /></div>
+        <div class="field"><label id="tx-from-label" for="tx-account">Account</label><select id="tx-account" class="select"></select></div>
+        <div class="field hidden" id="tx-to-wrap"><label for="tx-to-account">To Account</label><select id="tx-to-account" class="select"></select></div>
+        <div class="field"><label for="tx-category">Category</label><select id="tx-category" class="select"></select></div>
+        <div class="field"><label for="tx-ccy">Currency</label><select id="tx-ccy" class="select"><option>AED</option><option>EUR</option><option>USD</option><option>GBP</option><option>INR</option></select></div>
+      </div>
+      <div class="field"><label for="tx-reason">Why / Reason (what was this for?)</label><input id="tx-reason" class="input" type="text" maxlength="200" required placeholder="e.g., Client logo invoice, Dinner with friends..." /></div>
+      <div class="field hidden" id="tx-link-wrap"><label id="tx-link-label" for="tx-link">Link to Debt / Goal</label><select id="tx-link" class="select"></select></div>
+      <div class="row-between" style="margin-top:18px;">
+        <button id="tx-del-btn" class="btn btn-rose btn-sm hidden" type="button">Delete</button>
+        <div class="row" style="margin-left:auto;"><button class="btn btn-sm" data-close="tx-modal" type="button">Cancel</button><button class="btn btn-magic btn-sm" type="submit">Save Transaction</button></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ACCOUNT MODAL -->
+  <div id="account-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Account Editor">
+    <form id="account-form" class="modal-card">
+      <div class="row-between" style="margin-bottom:12px;"><strong id="acc-modal-title" style="font-size:17px;">Add Account</strong><button class="btn btn-icon btn-sm" data-close="account-modal" type="button">✕</button></div>
+      <input type="hidden" id="acc-id" />
+      <div class="field"><label for="acc-name">Account Name</label><input id="acc-name" class="input" required maxlength="60" placeholder="e.g., ADCB Checking, Botim BNPL, Germany Vault" /></div>
+      <div class="form-2">
+        <div class="field"><label for="acc-type">Type</label><select id="acc-type" class="select"><option value="checking">Checking Bank</option><option value="cash">Cash Wallet</option><option value="savings">Savings / Vault</option><option value="investment">Investment</option><option value="credit">Credit Card (owed)</option><option value="loan">Loan / BNPL (owed)</option></select></div>
+        <div class="field"><label for="acc-inst">Institution</label><input id="acc-inst" class="input" maxlength="60" placeholder="Optional" /></div>
+        <div class="field"><label for="acc-balance">Current Balance</label><input id="acc-balance" class="input tabular" type="number" step="0.01" required value="0" /></div>
+        <div class="field"><label for="acc-ccy">Currency</label><select id="acc-ccy" class="select"><option>AED</option><option>EUR</option><option>USD</option><option>GBP</option><option>INR</option></select></div>
+        <div class="field"><label for="acc-limit">Credit Limit</label><input id="acc-limit" class="input tabular" type="number" step="0.01" min="0" placeholder="Optional" /></div>
+        <div class="field"><label for="acc-due-date">Next Due Date (optional)</label><input id="acc-due-date" class="input" type="date" /></div>
+      </div>
+      <details style="margin-top:12px;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:8px 12px;background:rgba(0,0,0,0.22);">
+        <summary style="font-size:11.5px;color:var(--muted);cursor:pointer;font-weight:600;">Default Due Day (1–31, optional)</summary>
+        <div class="field" style="margin-top:8px;"><input id="acc-due" class="input tabular" type="number" min="1" max="31" placeholder="e.g., 15 (optional monthly fallback)" /></div>
+      </details>
+      <div class="field" style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;">
+        <div class="row-between" style="margin-bottom:8px;">
+          <label style="margin:0;font-size:12px;color:#fff;">Pending Payments</label>
+          <button id="acc-add-pp-btn" class="btn btn-amber btn-sm" type="button">+ Add Payment</button>
+        </div>
+        <div id="acc-pp-list" style="display:flex;flex-direction:column;gap:8px;max-height:190px;overflow-y:auto;"></div>
+      </div>
+      <div class="field row"><input id="acc-nw" type="checkbox" checked /><label for="acc-nw" style="margin:0;">Include in Net Worth</label></div>
+      <div class="row-between" style="margin-top:16px;">
+        <button id="acc-del-btn" class="btn btn-rose btn-sm hidden" type="button">Delete</button>
+        <div class="row" style="margin-left:auto;"><button class="btn btn-sm" data-close="account-modal" type="button">Cancel</button><button class="btn btn-white btn-sm" type="submit">Save Account</button></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- DEBT MODAL -->
+  <div id="debt-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Debt Editor">
+    <form id="debt-form" class="modal-card modal-sm">
+      <div class="row-between" style="margin-bottom:12px;"><strong id="debt-modal-title" style="font-size:17px;">Add Debt</strong><button class="btn btn-icon btn-sm" data-close="debt-modal" type="button">✕</button></div>
+      <input type="hidden" id="debt-id" />
+      <div class="field"><label for="debt-title">Debt Title</label><input id="debt-title" class="input" required maxlength="80" placeholder="e.g., Personal Loan" /></div>
+      <div class="form-2">
+        <div class="field"><label for="debt-total">Original Total</label><input id="debt-total" class="input tabular" type="number" min="1" step="0.01" required /></div>
+        <div class="field"><label for="debt-rem">Remaining Balance</label><input id="debt-rem" class="input tabular" type="number" min="0" step="0.01" required /></div>
+      </div>
+      <div class="form-3">
+        <div class="field"><label for="debt-due">Due Day</label><input id="debt-due" class="input tabular" type="number" min="1" max="31" placeholder="15" /></div>
+        <div class="field"><label for="debt-min">Min Pay</label><input id="debt-min" class="input tabular" type="number" min="0" step="0.01" value="0" /></div>
+        <div class="field"><label for="debt-apr">APR %</label><input id="debt-apr" class="input tabular" type="number" min="0" step="0.1" value="0" /></div>
+      </div>
+      <div class="form-2">
+        <div class="field"><label for="debt-date">Target Date</label><input id="debt-date" class="input" type="date" required /></div>
+        <div class="field"><label for="debt-acc">Linked Account</label><select id="debt-acc" class="select"></select></div>
+      </div>
+      <div class="row-between" style="margin-top:16px;">
+        <button id="debt-del-btn" class="btn btn-rose btn-sm hidden" type="button">Delete</button>
+        <div class="row" style="margin-left:auto;"><button class="btn btn-sm" data-close="debt-modal" type="button">Cancel</button><button class="btn btn-amber btn-sm" type="submit">Save Debt</button></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- GOAL MODAL -->
+  <div id="goal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Goal Editor">
+    <form id="goal-form" class="modal-card modal-sm">
+      <div class="row-between" style="margin-bottom:12px;"><strong id="goal-modal-title" style="font-size:17px;">Add Goal</strong><button class="btn btn-icon btn-sm" data-close="goal-modal" type="button">✕</button></div>
+      <input type="hidden" id="goal-id" />
+      <div class="field"><label for="goal-title">Goal Title</label><input id="goal-title" class="input" required maxlength="80" placeholder="e.g., Germany Move Fund" /></div>
+      <div class="form-2">
+        <div class="field"><label for="goal-pillar">Pillar</label><select id="goal-pillar" class="select"><option>Germany Fund</option><option>Income</option><option>Debt Payoff</option><option>German / Docs</option><option>Health</option><option>Life / Fun</option></select></div>
+        <div class="field"><label for="goal-date">Target Date</label><input id="goal-date" class="input" type="date" required /></div>
+        <div class="field"><label for="goal-target">Target Amount</label><input id="goal-target" class="input tabular" type="number" min="1" step="0.01" required /></div>
+        <div class="field"><label for="goal-current">Saved / Done So Far</label><input id="goal-current" class="input tabular" type="number" min="0" step="0.01" required value="0" /></div>
+        <div class="field"><label for="goal-ccy">Currency</label><select id="goal-ccy" class="select"><option>AED</option><option>EUR</option><option>USD</option><option>GBP</option><option>INR</option></select></div>
+        <div class="field"><label for="goal-acc">Linked Account</label><select id="goal-acc" class="select"></select></div>
+      </div>
+      <div class="row-between" style="margin-top:16px;">
+        <button id="goal-del-btn" class="btn btn-rose btn-sm hidden" type="button">Delete</button>
+        <div class="row" style="margin-left:auto;"><button class="btn btn-sm" data-close="goal-modal" type="button">Cancel</button><button class="btn btn-rose btn-sm" type="submit">Save Goal</button></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- RECURRING MODAL -->
+  <div id="recurring-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Recurring Editor">
+    <form id="recurring-form" class="modal-card modal-sm">
+      <div class="row-between" style="margin-bottom:12px;"><strong id="rec-modal-title" style="font-size:17px;">Add Recurring Item</strong><button class="btn btn-icon btn-sm" data-close="recurring-modal" type="button">✕</button></div>
+      <input type="hidden" id="rec-id" />
+      <div class="field"><label for="rec-title">Title</label><input id="rec-title" class="input" required maxlength="80" placeholder="e.g., Rent, Internet, Salary" /></div>
+      <div class="form-2">
+        <div class="field"><label for="rec-type">Type</label><select id="rec-type" class="select"><option value="expense">Bill / Expense</option><option value="income">Expected Income</option><option value="debt_payment">Debt Payment</option><option value="goal_deposit">Goal Deposit</option></select></div>
+        <div class="field"><label for="rec-amount">Amount</label><input id="rec-amount" class="input tabular" type="number" step="0.01" min="0.01" required /></div>
+        <div class="field"><label for="rec-acc">Account</label><select id="rec-acc" class="select"></select></div>
+        <div class="field"><label for="rec-cat">Category</label><select id="rec-cat" class="select"></select></div>
+        <div class="field"><label for="rec-freq">Frequency</label><select id="rec-freq" class="select"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="yearly">Yearly</option></select></div>
+        <div class="field"><label for="rec-date">Next Due Date</label><input id="rec-date" class="input" type="date" required /></div>
+      </div>
+      <div class="row-between" style="margin-top:16px;">
+        <button id="rec-del-btn" class="btn btn-rose btn-sm hidden" type="button">Delete</button>
+        <div class="row" style="margin-left:auto;"><button class="btn btn-sm" data-close="recurring-modal" type="button">Cancel</button><button class="btn btn-white btn-sm" type="submit">Save</button></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- CMD+K AI MAGIC CAPTURE -->
+  <div id="magic-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="AI Magic Capture">
+    <div class="modal-card" style="padding:0;overflow:hidden;">
+      <form id="magic-form" class="row" style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.1);">
+        <span style="font-size:17px;">✨</span>
+        <input id="magic-input" type="text" maxlength="1500" placeholder='Type naturally: "Paid 65 from cash for dinner"...' style="flex:1;background:transparent;border:none;outline:none;font-size:13.5px;color:#fff;" />
+        <button id="magic-parse-btn" class="btn btn-magic btn-sq btn-sm" type="submit">Parse</button>
+      </form>
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;">
+        <div class="row wrap" style="gap:6px;">
+          <button type="button" class="chip" data-magic-ex="Paid 65 AED from Cash Wallet for dinner" style="cursor:pointer;font-size:10.5px;">"Paid 65 from cash for dinner"</button>
+          <button type="button" class="chip" data-magic-ex="Transferred 1500 from Main Checking to Germany Vault" style="cursor:pointer;font-size:10.5px;">"Transfer 1500 to Germany Vault"</button>
+          <button type="button" class="chip" data-magic-ex="Paid 800 toward Primary Debt Payoff from Main Checking" style="cursor:pointer;font-size:10.5px;">"Paid 800 toward debt"</button>
+        </div>
+        <div id="magic-error" class="alert hidden" style="margin:0;"></div>
+        <div id="magic-preview" class="hidden"></div>
+        <div id="magic-history" style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card modal-sm" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="row-between"><strong style="font-size:17px;">Settings & Status</strong><button class="btn btn-icon btn-sm" data-close="settings-modal" type="button">✕</button></div>
+      <div id="settings-features" style="display:flex;flex-direction:column;gap:7px;"></div>
+      <div class="item-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <div style="font-size:12px;font-weight:700;">Apple Calendar Subscription (.ics)</div>
+        <div class="subtle">Non-sensitive titles only — amounts, notes, and private tasks are redacted.</div>
+        <div class="row"><input id="ics-url-input" class="input mono" type="text" readonly style="font-size:11px;" /><button id="copy-ics-btn" class="btn btn-sm" type="button">Copy</button></div>
+      </div>
+      <div class="row-between" style="padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+        <div class="row"><button id="backup-btn" class="btn btn-sm" type="button">Backup DB</button><a href="/api/export" class="btn btn-sm" style="text-decoration:none;">Export JSON</a></div>
+        <button id="logout-btn" class="btn btn-rose btn-sm" type="button">Sign out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YEAR MILESTONE MODAL -->
+  <div id="day-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Edit Day Milestone">
+    <div class="modal-card modal-sm" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="row-between"><strong id="day-modal-title" style="font-size:16px;">Edit Day Milestone</strong><button class="btn btn-icon btn-sm" data-close="day-modal" type="button">✕</button></div>
+      <select id="day-modal-pillar" class="select"><option value="">None (clear milestone)</option><option>Income</option><option>Debt Payoff</option><option>Germany Fund</option><option>German / Docs</option><option>Health</option><option>Life / Fun</option></select>
+      <input id="day-modal-note" class="input" type="text" maxlength="100" placeholder="e.g., Pay off Credit Card, Visa appt" />
+      <div class="row-between"><button id="day-modal-jump" class="btn btn-sm" type="button">Open in Today</button><button id="day-modal-save" class="btn btn-magic btn-sm" type="button">Save</button></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"><span id="toast-text">Saved</span><button id="toast-action" class="toast-undo hidden" type="button">Undo</button></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PILLARS = {
+        "Income":        { color: "#10b981", glow: "rgba(16,185,129,0.5)", cat: "money" },
+        "Debt Payoff":   { color: "#f59e0b", glow: "rgba(245,158,11,0.5)", cat: "money" },
+        "Germany Fund":  { color: "#f43f5e", glow: "rgba(244,63,94,0.5)", cat: "deep" },
+        "German / Docs": { color: "#8b5cf6", glow: "rgba(139,92,246,0.5)", cat: "admin" },
+        "Health":        { color: "#fb923c", glow: "rgba(251,146,60,0.5)", cat: "health" },
+        "Life / Fun":    { color: "#38bdf8", glow: "rgba(56,189,248,0.5)", cat: "rest" },
+      };
+      const CAT_TO_PILLAR = { deep: "Germany Fund", admin: "German / Docs", health: "Health", money: "Debt Payoff", life: "Life / Fun", rest: "Life / Fun" };
+      const LIABILITY_TYPES = new Set(["credit", "loan"]);
+      const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      const WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+      const WEEKDAYS_MON = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+      const CCY_SYM = { AED: "AED ", EUR: "€", USD: "$", GBP: "£", INR: "₹" };
+      const DEFAULT_COLORS = ["#8b5cf6","#10b981","#f59e0b","#f43f5e","#38bdf8","#fb923c"];
+
+      let meta = { timezone: "Asia/Dubai", features: {}, totp_required: false };
+      let csrfToken = "", state = null, version = 1, captures = [];
+      let activeTab = "today", selectedDate = "", editingYearKey = null, currentTxType = "expense";
+      let saveTimer = null, toastTimer = null, toastCb = null, timerInt = null, timerSec = 0, orbTimer = null;
+      let ledgerFilters = { q: "", type: "", account: "" };
+
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+      const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+      const rnd2 = (v) => Math.round(num(v) * 100) / 100;
+
+      function nowTz() {
+        try {
+          const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: meta.timezone || undefined, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false }).formatToParts(new Date()).map((x)=>[x.type,x.value]));
+          const hh = Number(p.hour) % 24, mm = Number(p.minute);
+          return { iso: `${p.year}-${p.month}-${p.day}`, hh, mm, pct: Math.round(((hh*60+mm)/1440)*100), clock: `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}` };
+        } catch {
+          const d = new Date(), hh = d.getHours(), mm = d.getMinutes();
+          return { iso: d.toISOString().slice(0,10), hh, mm, pct: Math.round(((hh*60+mm)/1440)*100), clock: `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}` };
+        }
+      }
+      const todayIso = () => nowTz().iso;
+      const shiftDate = (iso, days) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0,10); };
+      const startOfWeekMon = (iso) => { const d = new Date(iso + "T12:00:00Z"); const w = d.getUTCDay(); d.setUTCDate(d.getUTCDate() + (w === 0 ? -6 : 1 - w)); return d.toISOString().slice(0,10); };
+      const daysBetween = (a, b) => Math.max(0, Math.round((new Date(b+"T12:00:00Z") - new Date(a+"T12:00:00Z")) / 86400000));
+      const dayOfYear = (iso) => { const y = Number(iso.slice(0,4)); return Math.max(1, Math.min(366, Math.floor((new Date(iso+"T12:00:00Z") - new Date(Date.UTC(y,0,1,12))) / 86400000) + 1)); };
+      const fmtDateShort = (iso) => { const d = new Date((iso||"2027-12-31")+"T12:00:00Z"); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`; };
+      const fmtMoney = (n, ccy) => { const c = (ccy||state?.currency||"AED").toUpperCase(); return (CCY_SYM[c]||c+" ") + Math.round(num(n)).toLocaleString("en-US"); };
+      const newId = (p) => { const b = new Uint8Array(4); crypto.getRandomValues(b); return `${p}-${Array.from(b,(x)=>x.toString(16).padStart(2,"0")).join("")}`; };
+      const taskPillar = (t) => (t.pillar && PILLARS[t.pillar]) ? t.pillar : (CAT_TO_PILLAR[t.category] || "Life / Fun");
+      const accById = (id) => (state?.accounts || []).find((a) => a.id === id);
+      const goalById = (id) => (state?.goals || []).find((g) => g.id === id);
+      const debtById = (id) => (state?.debts || []).find((d) => d.id === id);
+      const addFreq = (iso, f) => { const d = new Date(iso+"T12:00:00Z"); if (f==="weekly") d.setUTCDate(d.getUTCDate()+7); else if (f==="yearly") d.setUTCFullYear(d.getUTCFullYear()+1); else d.setUTCMonth(d.getUTCMonth()+1); return d.toISOString().slice(0,10); };
+
+      // Deterministic recomputation mirroring backend/db.py
+      function recomputeFinance() {
+        const am = Object.fromEntries((state.accounts||[]).map((a)=>[a.id,a]));
+        const gm = Object.fromEntries((state.goals||[]).map((g)=>[g.id,g]));
+        const dm = Object.fromEntries((state.debts||[]).map((d)=>[d.id,d]));
+        Object.values(am).forEach((a)=>{ a.balance = rnd2(a.opening_balance); });
+        Object.values(gm).forEach((g)=>{ g.current_amount = Math.max(0, rnd2(g.opening_amount)); });
+        Object.values(dm).forEach((d)=>{ d.remaining_amount = Math.max(0, rnd2(d.opening_remaining ?? d.total_amount)); });
+        const out = (id, v) => { const a = am[id]; if (a) a.balance = rnd2(a.balance + (LIABILITY_TYPES.has(a.type)?v:-v)); };
+        const inc = (id, v) => { const a = am[id]; if (a) a.balance = rnd2(a.balance + (LIABILITY_TYPES.has(a.type)?-v:v)); };
+        for (const tx of state.transactions || []) {
+          const v = Math.max(0, rnd2(tx.amount)); if (!v) continue;
+          const t = tx.type === "savings" ? "goal_deposit" : tx.type;
+          const g = gm[tx.goal_id], d = dm[tx.debt_id], baked = !!tx._legacy_baked;
+          if (t === "income") { inc(tx.account_id, v); if (!baked && g) g.current_amount = rnd2(g.current_amount + v); }
+          else if (t === "expense") out(tx.account_id, v);
+          else if (t === "transfer") { if (tx.account_id && tx.to_account_id && tx.account_id !== tx.to_account_id) { out(tx.account_id, v); inc(tx.to_account_id, v); } }
+          else if (t === "debt_payment") {
+            if (tx.account_id) out(tx.account_id, v);
+            if (tx.to_account_id && tx.to_account_id !== tx.account_id) inc(tx.to_account_id, v);
+            else if (d?.linked_account_id && d.linked_account_id !== tx.account_id) inc(d.linked_account_id, v);
+            if (!baked && d) d.remaining_amount = Math.max(0, rnd2(d.remaining_amount - v));
+          } else if (t === "goal_deposit") {
+            const dst = tx.to_account_id || g?.linked_account_id || null;
+            if (tx.account_id && dst && tx.account_id !== dst) { out(tx.account_id, v); inc(dst, v); }
+            else if (tx.account_id && !dst) out(tx.account_id, v);
+            else if (!tx.account_id && dst) inc(dst, v);
+            if (!baked && g) g.current_amount = rnd2(g.current_amount + v);
+          }
+        }
+      }
+
+      function computeTotals() {
+        const linked = new Set((state.debts||[]).map((d)=>d.linked_account_id).filter(Boolean));
+        let availCash = 0, vaults = 0, assets = 0, accDebt = 0;
+        for (const a of state.accounts || []) {
+          const b = num(a.balance);
+          if (LIABILITY_TYPES.has(a.type)) { if (!linked.has(a.id)) accDebt += Math.max(0, b); }
+          else {
+            if (a.include_in_net_worth !== false) assets += b;
+            if (["checking","cash"].includes(a.type)) availCash += b;
+            else if (["savings","investment"].includes(a.type)) vaults += b;
+          }
+        }
+        const totalDebt = (state.debts||[]).reduce((s,d)=>s+Math.max(0,num(d.remaining_amount)),0) + accDebt;
+        const totalDebtOrig = (state.debts||[]).reduce((s,d)=>s+Math.max(0,num(d.total_amount)),0) + accDebt;
+        const totalGoalSaved = (state.goals||[]).filter((g)=>g.pillar!=="Income").reduce((s,g)=>s+Math.max(0,num(g.current_amount)),0);
+        const totalGoalTarget = (state.goals||[]).filter((g)=>g.pillar!=="Income").reduce((s,g)=>s+Math.max(0,num(g.target_amount)),0);
+        return { availCash: rnd2(availCash), vaults: rnd2(vaults), assets: rnd2(assets), totalDebt: rnd2(totalDebt), totalDebtOrig: rnd2(totalDebtOrig), netWorth: rnd2(assets - totalDebt), totalGoalSaved: rnd2(totalGoalSaved), totalGoalTarget: rnd2(totalGoalTarget) };
+      }
+
+      function ensureExt() {
+        if (!state) return;
+        state.top3_by_day ||= {}; state.journals ||= {}; state.brain_dump ||= [];
+        state.focus_blocks ||= {}; state.checkins ||= {}; state.year_milestones ||= {};
+        state.accounts ||= []; state.goals ||= []; state.debts ||= []; state.recurring ||= [];
+        state.categories ||= ["Salary","Client Work","Side Hustle","Rent","Food","Transport","Utilities","Subscriptions","Visa/Docs","Health","Fun","Debt Payment","Savings","Transfer","Other"];
+        state.balance ||= { week_target: {}, week_actual: {} };
+        state.balance.scores ||= { "Income": 7, "Debt Payoff": 7, "Germany Fund": 7, "German / Docs": 6, "Health": 6, "Life / Fun": 5 };
+        state.balance.sleep_per_night ??= Math.round(((state.balance.week_target?.sleep || 52.5)/7)*2)/2;
+        state.balance.work_per_week ??= num(state.balance.week_target?.work ?? 45);
+        state.balance.chores_per_week ??= num((state.balance.week_target?.admin ?? 8) + (state.balance.week_target?.transit ?? 8));
+        state.balance.pillar_hours ||= { "Income": 8, "Debt Payoff": 2, "Germany Fund": 2, "German / Docs": 3.5, "Health": 4, "Life / Fun": 6 };
+        recomputeFinance();
+      }
+
+      function syncCanonicalBalance() {
+        const b = state.balance, c = (v) => Math.max(0, Math.min(168, Math.round(num(v)*10)/10)), ph = b.pillar_hours || {};
+        b.week_target = { sleep: c(b.sleep_per_night*7), work: c(b.work_per_week), health: c(ph["Health"]??4), learning: c(ph["German / Docs"]??3.5), relationships: c((ph["Life / Fun"]??6)/2), admin: c(b.chores_per_week/2), rest: c((ph["Life / Fun"]??6)/2), transit: c(b.chores_per_week/2) };
+      }
+
+      function setSync(status, text) {
+        const p = $("sync-pill"); p.classList.remove("saving","error");
+        if (status === "saving") p.classList.add("saving");
+        if (status === "error") p.classList.add("error");
+        $("sync-text").textContent = text;
+      }
+      function showToast(text, actionLabel = "", fn = null, ms = 3600) {
+        clearTimeout(toastTimer); $("toast-text").textContent = text;
+        const b = $("toast-action"); toastCb = fn;
+        b.classList.toggle("hidden", !(actionLabel && fn)); if (actionLabel) b.textContent = actionLabel;
+        $("toast").classList.remove("hidden");
+        toastTimer = setTimeout(() => $("toast").classList.add("hidden"), ms);
+      }
+      $("toast-action").addEventListener("click", async () => { $("toast").classList.add("hidden"); if (toastCb) { const f = toastCb; toastCb = null; await f(); } });
+
+      async function api(path, opts = {}) {
+        const method = opts.method || "GET", headers = Object.assign({}, opts.headers || {});
+        if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+        if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+        const res = await fetch(path, { method, credentials: "same-origin", headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
+        if (res.status === 401 && path !== "/api/auth/login") { showLogin(); throw new Error("Session expired."); }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { const e = new Error(data.detail || `Request failed (${res.status})`); e.status = res.status; throw e; }
+        return data;
+      }
+
+      function showLogin(msg = "") {
+        clearInterval(orbTimer); clearInterval(timerInt); timerInt = null; state = null; csrfToken = "";
+        $("app-view").classList.add("hidden"); $("login-view").classList.remove("hidden");
+        $("totp-field").classList.toggle("hidden", !meta.totp_required);
+        $("login-error").classList.toggle("hidden", !msg); if (msg) $("login-error").textContent = msg;
+      }
+      function showApp() {
+        $("login-view").classList.add("hidden"); $("app-view").classList.remove("hidden");
+        if (!selectedDate) selectedDate = todayIso();
+        render(); clearInterval(orbTimer); orbTimer = setInterval(updateLiveOrb, 30000);
+      }
+      async function bootstrap() {
+        try {
+          const me = await api("/api/auth/me"); meta = me;
+          if (!me.authenticated) return showLogin();
+          csrfToken = me.csrf_token || ""; await loadState(); showApp();
+        } catch (err) { showLogin(err.message); }
+      }
+      async function loadState() {
+        const snap = await api("/api/state");
+        version = snap.version; state = snap.state; captures = snap.captures || [];
+        ensureExt(); $("conflict-banner").classList.add("hidden"); setSync("ok", "Synced");
+      }
+      function queueSave(immediate = false) {
+        recomputeFinance(); clearTimeout(saveTimer); setSync("saving", "Saving…");
+        if (immediate) flushSave(); else saveTimer = setTimeout(flushSave, 400);
+      }
+      async function flushSave() {
+        if (!state) return;
+        try {
+          const res = await api("/api/state", { method: "PUT", body: { expected_version: version, state } });
+          version = res.version; state = res.state; ensureExt(); setSync("ok", "Synced"); $("conflict-banner").classList.add("hidden");
+        } catch (err) {
+          if (err.status === 409) { setSync("error", "Conflict"); $("conflict-banner").classList.remove("hidden"); }
+          else { setSync("error", "Offline"); showToast(err.message); }
+        }
+      }
+      $("reload-latest").addEventListener("click", async () => { await loadState(); render(); showToast("Reloaded latest state"); });
+      $("login-form").addEventListener("submit", async (e) => {
+        e.preventDefault(); $("login-submit").disabled = true; $("login-error").classList.add("hidden");
+        try {
+          const d = await api("/api/auth/login", { method: "POST", body: { username: $("login-username").value.trim(), password: $("login-password").value, totp_code: $("login-totp").value.trim() } });
+          csrfToken = d.csrf_token; $("login-password").value = ""; $("login-totp").value = "";
+          await loadState(); showApp();
+        } catch (err) { $("login-error").textContent = err.message; $("login-error").classList.remove("hidden"); }
+        finally { $("login-submit").disabled = false; }
+      });
+
+      const openModal = (id) => $(id).classList.remove("hidden");
+      const closeModal = (id) => $(id).classList.add("hidden");
+      document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
+      document.querySelectorAll(".modal-backdrop").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.classList.add("hidden"); }));
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+        render();
+      }
+      document.querySelectorAll(".nav-tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+      function populateSelects() {
+        const accOpts = (state.accounts||[]).map((a)=>`<option value="${esc(a.id)}">${esc(a.name)} (${fmtMoney(a.balance,a.currency)})</option>`).join("");
+        const accNone = `<option value="">None</option>` + accOpts;
+        const catOpts = (state.categories||[]).map((c)=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+        $("tx-account").innerHTML = accOpts;
+        $("tx-to-account").innerHTML = `<option value="">(Optional)</option>` + accOpts;
+        $("tx-category").innerHTML = catOpts;
+        $("goal-acc").innerHTML = accNone;
+        $("debt-acc").innerHTML = accNone;
+        $("rec-acc").innerHTML = accOpts;
+        $("rec-cat").innerHTML = catOpts;
+      }
+      function syncTxUI() {
+        document.querySelectorAll(".tx-type-btn").forEach((b) => b.classList.toggle("active", b.dataset.txtype === currentTxType));
+        $("tx-to-wrap").classList.toggle("hidden", !["transfer","goal_deposit","debt_payment"].includes(currentTxType));
+        $("tx-from-label").textContent = currentTxType === "income" ? "Deposit To Account" : "From Account";
+        const lw = $("tx-link-wrap"), ls = $("tx-link");
+        if (currentTxType === "debt_payment") {
+          lw.classList.remove("hidden"); $("tx-link-label").textContent = "Link to Debt";
+          ls.innerHTML = `<option value="">None</option>` + (state.debts||[]).map((d)=>`<option value="${esc(d.id)}">${esc(d.title)}</option>`).join("");
+        } else if (currentTxType === "goal_deposit" || currentTxType === "income") {
+          lw.classList.remove("hidden"); $("tx-link-label").textContent = "Link to Goal (optional)";
+          ls.innerHTML = `<option value="">None</option>` + (state.goals||[]).map((g)=>`<option value="${esc(g.id)}">${esc(g.title)}</option>`).join("");
+        } else lw.classList.add("hidden");
+      }
+      $("tx-type-bar").addEventListener("click", (e) => { const b = e.target.closest("[data-txtype]"); if (!b) return; currentTxType = b.dataset.txtype; syncTxUI(); });
+
+      function openTxModal(opts = {}) {
+        populateSelects();
+        const ex = opts.id ? (state.transactions||[]).find((x)=>x.id===opts.id) : null;
+        $("tx-modal-title").textContent = ex ? "Edit Transaction" : "Log Money";
+        $("tx-id").value = ex?.id || "";
+        currentTxType = ex?.type || opts.type || "expense";
+        syncTxUI();
+        $("tx-amount").value = ex ? ex.amount : (opts.amount || "");
+        $("tx-date").value = ex?.date || opts.date || selectedDate || todayIso();
+        $("tx-ccy").value = ex?.currency || state.currency || "AED";
+        $("tx-account").value = ex?.account_id || opts.account_id || state.accounts?.[0]?.id || "";
+        $("tx-to-account").value = ex?.to_account_id || opts.to_account_id || "";
+        const cat = ex?.category || opts.category || (currentTxType==="debt_payment"?"Debt Payment":currentTxType==="goal_deposit"?"Savings":currentTxType==="transfer"?"Transfer":currentTxType==="income"?"Client Work":"Food");
+        if (cat && !state.categories.includes(cat)) $("tx-category").insertAdjacentHTML("beforeend", `<option>${esc(cat)}</option>`);
+        $("tx-category").value = cat;
+        $("tx-reason").value = ex ? (ex.reason || ex.note || "") : (opts.reason || "");
+        $("tx-link").value = ex ? (ex.debt_id || ex.goal_id || "") : (opts.debt_id || opts.goal_id || "");
+        $("tx-del-btn").classList.toggle("hidden", !ex);
+        openModal("tx-modal");
+      }
+      $("tx-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = $("tx-id").value, amount = rnd2($("tx-amount").value), reason = $("tx-reason").value.trim();
+        if (!(amount > 0) || !reason) return;
+        const link = $("tx-link").value;
+        const rec = {
+          id: id || newId("tx"), date: $("tx-date").value || todayIso(), type: currentTxType, amount,
+          currency: $("tx-ccy").value, account_id: $("tx-account").value || null,
+          to_account_id: ["transfer","goal_deposit","debt_payment"].includes(currentTxType) ? ($("tx-to-account").value || null) : null,
+          category: $("tx-category").value || "Other", reason, note: reason,
+          debt_id: currentTxType === "debt_payment" ? (link || null) : null,
+          goal_id: ["goal_deposit","income"].includes(currentTxType) ? (link || null) : null, tags: [],
+        };
+        if (id) { const i = state.transactions.findIndex((x)=>x.id===id); if (i>=0) state.transactions[i] = rec; }
+        else state.transactions.unshift(rec);
+        queueSave(true); closeModal("tx-modal"); render();
+        showToast(id ? "Transaction updated" : `Logged ${fmtMoney(amount, rec.currency)}`);
+      });
+      $("tx-del-btn").addEventListener("click", () => {
+        const id = $("tx-id").value, prev = state.transactions.find((x)=>x.id===id);
+        state.transactions = state.transactions.filter((x)=>x.id!==id);
+        queueSave(true); closeModal("tx-modal"); render();
+        if (prev) showToast("Transaction deleted", "Undo", () => { state.transactions.unshift(prev); queueSave(true); render(); }, 6000);
+      });
+
+      let draftPendingPayments = [];
+      function renderPendingPaymentsDraft() {
+        const host = $("acc-pp-list");
+        if (!draftPendingPayments.length) {
+          host.innerHTML = `<div class="subtle">No pending payments — add overdue bills or BNPL installments.</div>`;
+          return;
+        }
+        host.innerHTML = draftPendingPayments.map((pp, i) => `
+          <div class="row wrap" style="gap:6px;padding:7px;border-radius:10px;background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.07);">
+            <input class="input grow" style="min-width:120px;padding:6px 8px;font-size:12px;" type="text" maxlength="80" placeholder="Label (e.g. Installment 2/4)" value="${esc(pp.label||"")}" data-pp-idx="${i}" data-pp-k="label" />
+            <input class="input tabular" style="width:94px;padding:6px 8px;font-size:12px;" type="number" min="0" step="0.01" placeholder="Amount" value="${esc(pp.amount??"")}" data-pp-idx="${i}" data-pp-k="amount" />
+            <input class="input" style="width:138px;padding:6px 8px;font-size:12px;" type="date" value="${esc(pp.due_date||"")}" data-pp-idx="${i}" data-pp-k="due_date" />
+            <span class="chip-tag" style="font-size:9.5px;">${esc(pp.status||"pending")}</span>
+            <button class="btn-ghost" type="button" data-pp-del="${i}" style="border:none;cursor:pointer;padding:2px 6px;" aria-label="Remove payment">×</button>
+          </div>
+        `).join("");
+        host.querySelectorAll("[data-pp-idx]").forEach((el) => {
+          el.addEventListener("input", () => {
+            const p = draftPendingPayments[Number(el.dataset.ppIdx)];
+            if (!p) return;
+            p[el.dataset.ppK] = el.dataset.ppK === "amount" ? (el.value === "" ? 0 : rnd2(el.value)) : el.value;
+          });
+        });
+        host.querySelectorAll("[data-pp-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            draftPendingPayments.splice(Number(btn.dataset.ppDel), 1);
+            renderPendingPaymentsDraft();
+          });
+        });
+      }
+      $("acc-add-pp-btn").addEventListener("click", () => {
+        draftPendingPayments.push({ id: newId("pp"), label: "", amount: 0, due_date: todayIso(), status: "pending" });
+        renderPendingPaymentsDraft();
+      });
+
+      function openAccountModal(id = "") {
+        const a = id ? accById(id) : null;
+        $("acc-modal-title").textContent = a ? "Edit Account" : "Add Account";
+        $("acc-id").value = a?.id || ""; $("acc-name").value = a?.name || "";
+        $("acc-type").value = a?.type || "checking"; $("acc-inst").value = a?.institution || "";
+        $("acc-balance").value = a ? a.balance : 0; $("acc-ccy").value = a?.currency || state.currency || "AED";
+        $("acc-limit").value = a?.credit_limit ?? "";
+        $("acc-due").value = a?.due_day ?? "";
+        $("acc-due-date").value = a?.due_date || "";
+        draftPendingPayments = Array.isArray(a?.pending_payments) ? a.pending_payments.map((p) => ({ ...p })) : [];
+        renderPendingPaymentsDraft();
+        $("acc-nw").checked = a ? a.include_in_net_worth !== false : true;
+        $("acc-del-btn").classList.toggle("hidden", !a);
+        openModal("account-modal");
+      }
+      $("account-form").addEventListener("submit", (e) => {
+        e.preventDefault(); const id = $("acc-id").value, bal = rnd2($("acc-balance").value);
+        const acc = id ? accById(id) : { id: newId("acc"), opening_balance: 0, balance: 0 };
+        const txDelta = id ? rnd2(num(acc.balance) - num(acc.opening_balance)) : 0;
+        const cleanPP = draftPendingPayments
+          .filter((p) => (p.label || "").trim() || num(p.amount) > 0 || p.due_date)
+          .map((p) => ({ id: p.id || newId("pp"), label: (p.label || "Payment").trim().slice(0, 80), amount: Math.max(0, rnd2(p.amount)), due_date: (p.due_date || "").slice(0, 10), status: p.status === "paid" ? "paid" : "pending" }));
+        Object.assign(acc, {
+          name: $("acc-name").value.trim(), type: $("acc-type").value, institution: $("acc-inst").value.trim(),
+          opening_balance: rnd2(bal - txDelta), balance: bal, currency: $("acc-ccy").value,
+          credit_limit: $("acc-limit").value===""?null:num($("acc-limit").value),
+          due_day: $("acc-due").value===""?null:Number($("acc-due").value),
+          due_date: $("acc-due-date").value || null,
+          pending_payments: cleanPP,
+          include_in_net_worth: $("acc-nw").checked,
+        });
+        if (!id) state.accounts.push(acc);
+        queueSave(true); closeModal("account-modal"); render(); showToast("Account saved");
+      });
+      $("acc-del-btn").addEventListener("click", () => { state.accounts = state.accounts.filter((a)=>a.id!==$("acc-id").value); queueSave(true); closeModal("account-modal"); render(); showToast("Account deleted"); });
+
+      function openDebtModal(id = "") {
+        populateSelects(); const d = id ? debtById(id) : null;
+        $("debt-modal-title").textContent = d ? "Edit Debt" : "Add Debt";
+        $("debt-id").value = d?.id || ""; $("debt-title").value = d?.title || "";
+        $("debt-total").value = d?.total_amount ?? ""; $("debt-rem").value = d?.remaining_amount ?? "";
+        $("debt-due").value = d?.due_day ?? 15; $("debt-min").value = d?.min_payment ?? 0; $("debt-apr").value = d?.apr ?? 0;
+        $("debt-date").value = d?.target_date || "2027-06-30"; $("debt-acc").value = d?.linked_account_id || "";
+        $("debt-del-btn").classList.toggle("hidden", !d); openModal("debt-modal");
+      }
+      $("debt-form").addEventListener("submit", (e) => {
+        e.preventDefault(); const id = $("debt-id").value, rem = Math.max(0, rnd2($("debt-rem").value));
+        const d = id ? debtById(id) : { id: newId("debt"), opening_remaining: 0, remaining_amount: 0 };
+        const txDelta = id ? rnd2(num(d.remaining_amount) - num(d.opening_remaining)) : 0;
+        Object.assign(d, { title: $("debt-title").value.trim(), total_amount: Math.max(1, rnd2($("debt-total").value)), opening_remaining: Math.max(0, rnd2(rem - txDelta)), remaining_amount: rem, due_day: $("debt-due").value===""?null:Number($("debt-due").value), min_payment: Math.max(0, rnd2($("debt-min").value)), apr: Math.max(0, rnd2($("debt-apr").value)), target_date: $("debt-date").value || "2027-06-30", linked_account_id: $("debt-acc").value || null });
+        if (!id) state.debts.push(d);
+        queueSave(true); closeModal("debt-modal"); render(); showToast("Debt saved");
+      });
+      $("debt-del-btn").addEventListener("click", () => { state.debts = state.debts.filter((d)=>d.id!==$("debt-id").value); queueSave(true); closeModal("debt-modal"); render(); showToast("Debt removed"); });
+
+      function openGoalModal(id = "") {
+        populateSelects(); const g = id ? goalById(id) : null;
+        $("goal-modal-title").textContent = g ? "Edit Goal" : "Add Goal";
+        $("goal-id").value = g?.id || ""; $("goal-title").value = g?.title || ""; $("goal-pillar").value = g?.pillar || "Germany Fund";
+        $("goal-target").value = g?.target_amount ?? ""; $("goal-current").value = g?.current_amount ?? 0;
+        $("goal-date").value = g?.target_date || "2027-09-01"; $("goal-ccy").value = g?.currency || state.currency || "AED"; $("goal-acc").value = g?.linked_account_id || "";
+        $("goal-del-btn").classList.toggle("hidden", !g); openModal("goal-modal");
+      }
+      $("goal-form").addEventListener("submit", (e) => {
+        e.preventDefault(); const id = $("goal-id").value, cur = Math.max(0, rnd2($("goal-current").value));
+        const g = id ? goalById(id) : { id: newId("goal"), opening_amount: 0, current_amount: 0, activities: [] };
+        const txDelta = id ? rnd2(num(g.current_amount) - num(g.opening_amount)) : 0;
+        Object.assign(g, { title: $("goal-title").value.trim(), pillar: $("goal-pillar").value, target_amount: Math.max(1, rnd2($("goal-target").value)), opening_amount: rnd2(cur - txDelta), current_amount: cur, target_date: $("goal-date").value || "2027-09-01", currency: $("goal-ccy").value, linked_account_id: $("goal-acc").value || null });
+        if (!id) state.goals.push(g);
+        queueSave(true); closeModal("goal-modal"); render(); showToast("Goal saved");
+      });
+      $("goal-del-btn").addEventListener("click", () => { state.goals = state.goals.filter((g)=>g.id!==$("goal-id").value); queueSave(true); closeModal("goal-modal"); render(); showToast("Goal removed"); });
+
+      function openRecurringModal(id = "") {
+        populateSelects(); const r = id ? (state.recurring||[]).find((x)=>x.id===id) : null;
+        $("rec-modal-title").textContent = r ? "Edit Recurring Item" : "Add Recurring Item";
+        $("rec-id").value = r?.id || ""; $("rec-title").value = r?.title || ""; $("rec-type").value = r?.type || "expense";
+        $("rec-amount").value = r?.amount ?? ""; $("rec-acc").value = r?.account_id || state.accounts?.[0]?.id || "";
+        $("rec-cat").value = r?.category || "Utilities"; $("rec-freq").value = r?.frequency || "monthly"; $("rec-date").value = r?.next_due_date || todayIso();
+        $("rec-del-btn").classList.toggle("hidden", !r); openModal("recurring-modal");
+      }
+      $("recurring-form").addEventListener("submit", (e) => {
+        e.preventDefault(); const id = $("rec-id").value;
+        const item = { id: id || newId("rec"), title: $("rec-title").value.trim(), type: $("rec-type").value, amount: Math.max(0.01, rnd2($("rec-amount").value)), currency: state.currency || "AED", account_id: $("rec-acc").value || null, category: $("rec-cat").value || "Other", frequency: $("rec-freq").value, next_due_date: $("rec-date").value || todayIso(), active: true };
+        if (id) { const i = state.recurring.findIndex((x)=>x.id===id); if (i>=0) state.recurring[i] = item; } else state.recurring.push(item);
+        queueSave(true); closeModal("recurring-modal"); render(); showToast("Recurring item saved");
+      });
+      $("rec-del-btn").addEventListener("click", () => { state.recurring = state.recurring.filter((x)=>x.id!==$("rec-id").value); queueSave(true); closeModal("recurring-modal"); render(); });
+
+      // Orb & helpers
+      function orbTicksSvg() {
+        const c = ["#f43f5e","#f59e0b","#8b5cf6","#10b981"];
+        return Array.from({ length: 48 }, (_, i) => {
+          const rad = ((i/48)*360-90)*Math.PI/180, m = i%6===0, r1 = 92, r2 = m?108:100;
+          return `<line x1="${(112+r1*Math.cos(rad)).toFixed(1)}" y1="${(112+r1*Math.sin(rad)).toFixed(1)}" x2="${(112+r2*Math.cos(rad)).toFixed(1)}" y2="${(112+r2*Math.sin(rad)).toFixed(1)}" stroke="${m?c[(i/6)%4]:"rgba(255,255,255,0.2)"}" stroke-width="${m?2.4:1.3}" stroke-linecap="round"/>`;
+        }).join("");
+      }
+      function updateLiveOrb() {
+        const n = nowTz();
+        if ($("orb-pct")) $("orb-pct").textContent = n.pct + "%";
+        if ($("orb-clock")) $("orb-clock").textContent = `${n.clock} · ${meta.timezone || "local"}`;
+        if ($("greeting-h")) $("greeting-h").textContent = n.hh<12?"Good morning":n.hh<18?"Good afternoon":"Good evening";
+      }
+      function habitStreak(id) { let c=0, cur=selectedDate; for (let i=0;i<365;i++) { if ((state.habit_logs?.[cur]||[]).includes(id)) { c++; cur=shiftDate(cur,-1); } else if (i===0) cur=shiftDate(cur,-1); else break; } return c; }
+      const habitLast7 = (id) => Array.from({length:7},(_,i)=>(state.habit_logs?.[shiftDate(selectedDate,i-6)]||[]).includes(id));
+      function dayPct(iso) { const ts=(state.tasks||[]).filter((t)=>t.date===iso), hTot=(state.habits||[]).length, d=ts.length+hTot; return d?Math.min(100,Math.round(((ts.filter((t)=>t.done).length+(state.habit_logs?.[iso]||[]).length)/d)*100)):num(state.day_ratings?.[iso])*25; }
+      const currBarHtml = () => `<div class="nav-pill-bar" style="padding:3px;">${["AED","EUR","USD"].map((c)=>`<button class="nav-tab ${state.currency===c?"active":""}" style="padding:4px 10px;font-size:11px;" data-act="set-ccy" data-val="${c}" type="button">${c}</button>`).join("")}</div>`;
+
+      function render() {
+        if (!state) return;
+        const host = $("tab-content");
+        const fn = { today: renderToday, week: renderWeek, year: renderYear, goals: renderGoals, money: renderMoney, balance: renderBalance }[activeTab];
+        host.innerHTML = `<section class="tab-panel">${fn()}</section>`;
+        bindEvents(host);
+        if (activeTab === "today") updateLiveOrb();
+      }
+
+      function renderToday() {
+        const today = todayIso(), n = nowTz(), d = new Date(selectedDate+"T12:00:00Z");
+        const doy = dayOfYear(selectedDate), totals = computeTotals();
+        const plan = (state.tasks||[]).filter((t)=>t.date===selectedDate).sort((a,b)=>(a.done-b.done)||((a.time||"99:99").localeCompare(b.time||"99:99")));
+        const planDone = plan.filter((t)=>t.done).length;
+        let tIn = 0, tOut = 0;
+        for (const tx of state.transactions||[]) if (tx.date===selectedDate) { if (tx.type==="income") tIn+=num(tx.amount); if (tx.type==="expense") tOut+=num(tx.amount); }
+        const ci = state.checkins[selectedDate] || { mood: 4, energy: 4, no_spend: false };
+        const top3 = state.top3_by_day[selectedDate] || [];
+        const hLogs = state.habit_logs?.[selectedDate] || [];
+        const fMin = num(state.focus_blocks[selectedDate]);
+        const germGoal = (state.goals||[]).find((g)=>g.pillar==="Germany Fund"||/germany/i.test(g.title)) || state.goals?.[0];
+        const debtFirst = (state.debts||[])[0];
+        const gd = daysBetween(selectedDate, germGoal?.target_date || "2027-09-01");
+        const dd = daysBetween(selectedDate, debtFirst?.target_date || "2027-06-30");
+        const gPct = germGoal ? Math.min(100, Math.max(6, Math.round((num(germGoal.current_amount)/Math.max(1,num(germGoal.target_amount)))*100))) : 0;
+        const dPct = totals.totalDebtOrig>0 ? Math.min(100, Math.max(6, Math.round(((totals.totalDebtOrig-totals.totalDebt)/totals.totalDebtOrig)*100))) : 100;
+        const days7 = Array.from({length:7},(_,i)=>{ const iso=shiftDate(selectedDate,i-6); return { lbl: WEEKDAYS[new Date(iso+"T12:00:00Z").getUTCDay()], pct: dayPct(iso), cur: i===6 }; });
+        const avg7 = Math.round(days7.reduce((a,b)=>a+b.pct,0)/7);
+
+        return `
+          <div class="row-between wrap">
+            <div><h1 id="greeting-h" class="h1">${n.hh<12?"Good morning":n.hh<18?"Good afternoon":"Good evening"}</h1><p class="sub">${plan.length-planDone} left on today's plan · Germany move in <strong style="color:#fff;">${gd}</strong> days.</p></div>
+            <div class="row">${selectedDate!==today?`<button class="btn btn-sm" data-act="go-today" type="button">Today</button>`:""}<button class="btn btn-emerald" data-act="open-tx" type="button">+ Log Money</button><button class="btn" data-act="go-tab" data-tab="balance" type="button">Weekly review</button></div>
+          </div>
+          <div class="bento">
+            <div class="col-4">
+              <div class="hero-date-card">
+                <div class="row-between"><span style="font-size:13.5px;font-weight:600;color:rgba(255,255,255,0.9);">${WEEKDAYS[d.getUTCDay()]}</span><div class="row" style="gap:6px;"><button class="day-btn" data-act="shift-day" data-delta="-1" type="button">‹</button><button class="day-btn" data-act="shift-day" data-delta="1" type="button">›</button></div></div>
+                <div><div class="date-big tabular">${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}</div><div style="font-size:12px;color:rgba(255,255,255,0.8);margin-top:6px;" class="tabular">${selectedDate.slice(0,4)} · Day ${doy} of 365 · ${Math.max(0,365-doy)} days left</div></div>
+              </div>
+              <div class="glass-card pad grow-col">
+                <div class="row-between"><h2 class="card-h"><span class="s-dot" style="width:8px;height:8px;background:var(--rose);"></span>Today's plan</h2><span class="subtle tabular">${planDone} of ${plan.length}</span></div>
+                <div style="display:flex;flex-direction:column;gap:7px;max-height:240px;overflow-y:auto;">
+                  ${plan.map((t)=>{const p=taskPillar(t),c=PILLARS[p].color;return `<div class="item-row"><button class="item-btn" data-act="toggle-task" data-id="${esc(t.id)}" type="button"><span class="ring-chk" style="border-color:${c};background:${t.done?c:"transparent"};">${t.done?"✓":""}</span><div class="grow"><div class="truncate ${t.done?"done-text":""}" style="font-size:12.5px;">${esc(t.title)}${t.private?` <span style="color:var(--amber);font-size:9px;">●</span>`:""}</div><div class="subtle">${esc(p)} · ${t.time?esc(t.time)+" · ":""}${num(t.duration_min,30)} min</div></div></button><button class="btn-ghost" data-act="toggle-priv" data-id="${esc(t.id)}" title="Toggle .ics redaction" type="button" style="border:none;cursor:pointer;font-size:10px;">${t.private?"Lock":"Open"}</button><button class="btn-ghost" data-act="del-task" data-id="${esc(t.id)}" type="button" style="border:none;cursor:pointer;">✕</button></div>`;}).join("")||`<div class="subtle" style="padding:16px 0;text-align:center;">Nothing scheduled — add below or press <kbd class="kbd">⌘K</kbd>.</div>`}
+                </div>
+                <form id="plan-form" class="row wrap" style="margin-top:auto;"><input id="plan-input" class="input grow" maxlength="160" placeholder="Add to this day…" required /><select id="plan-pillar" class="select" style="width:112px;">${Object.keys(PILLARS).map((p)=>`<option>${esc(p)}</option>`).join("")}</select><button class="btn btn-sq" style="padding:8px 12px;" type="submit">+</button></form>
+              </div>
+              <div class="glass-card pad"><div class="row-between" style="margin-bottom:12px;"><h2 class="card-h">Last 7 days</h2><span class="subtle tabular">${avg7}% average</span></div><div class="bars-7">${days7.map((x)=>`<div class="bar-col"><div class="bar-rect" style="height:${Math.max(10,x.pct)}%;background:${x.cur?"linear-gradient(to top,#f43f5e,#f59e0b)":"rgba(255,255,255,0.18)"};"></div><span class="subtle" style="font-size:10px;color:${x.cur?"#fff":"var(--subtle)"};font-weight:${x.cur?700:500};">${x.lbl}</span></div>`).join("")}</div></div>
+            </div>
+            <div class="col-4">
+              <div class="glass-card orb-card"><div class="orb-shell"><svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;" viewBox="0 0 224 224">${orbTicksSvg()}</svg><div class="orb-plasma"><div style="position:relative;z-index:2;text-align:center;"><div id="orb-pct" class="tabular" style="font-size:46px;font-weight:800;line-height:1;">${n.pct}%</div><div style="font-size:11px;color:rgba(255,255,255,0.76);margin-top:3px;">of today lived</div><div id="orb-clock" class="subtle tabular" style="font-size:10px;margin-top:4px;">${n.clock}</div></div></div></div></div>
+              <div class="grid-2" style="gap:14px;">
+                <div class="glass-card pad-sm" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                  <div class="row-between"><h2 class="card-h" style="font-size:12px;"><span class="s-dot" style="width:7px;height:7px;background:var(--emerald);"></span>Cashflow</h2><button id="no-spend-btn" class="btn btn-sm" type="button" style="padding:2px 8px;font-size:10px;background:${ci.no_spend?"rgba(16,185,129,0.22)":"rgba(255,255,255,0.05)"};border-color:${ci.no_spend?"rgba(16,185,129,0.7)":"rgba(255,255,255,0.14)"};color:${ci.no_spend?"#a7f3d0":"var(--muted)"};">No-Spend</button></div>
+                  <div><div style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:var(--subtle);">Available cash</div><div class="tabular" style="font-size:21px;font-weight:800;margin-top:2px;">${fmtMoney(totals.availCash)}</div><div class="subtle tabular" style="margin-top:3px;">In ${fmtMoney(tIn)} · Out ${fmtMoney(tOut)}</div></div>
+                  <button class="btn btn-emerald btn-sq" style="width:100%;" data-act="open-tx" type="button">+ Log Money</button>
+                </div>
+                <div class="glass-card pad-sm" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                  <div class="row-between"><h2 class="card-h" style="font-size:12px;"><span class="s-dot" style="width:7px;height:7px;background:var(--amber);"></span>Income block</h2><button id="timer-btn" class="btn btn-amber btn-sm" type="button" style="padding:2px 8px;font-size:10px;">${timerInt?"Pause":"Start"}</button></div>
+                  <div class="row-between" style="gap:8px;">
+                    <div style="position:relative;width:74px;height:74px;flex-shrink:0;"><svg width="74" height="74" style="transform:rotate(-90deg);" viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" stroke="rgba(255,255,255,0.08)" stroke-width="8" fill="none"/><circle cx="40" cy="40" r="32" stroke="#f59e0b" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="201" stroke-dashoffset="${(201*(1-Math.min(1,fMin/90))).toFixed(1)}"/></svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;"><span id="focus-val" class="tabular" style="font-size:17px;font-weight:800;line-height:1;">${fMin}</span><span class="subtle" style="font-size:9px;">min</span></div></div>
+                    <div style="display:flex;flex-direction:column;gap:5px;flex:1;"><button class="btn btn-rose btn-sq btn-sm" data-act="focus-add" data-delta="10" type="button">+10 min</button><button class="btn btn-sq btn-sm" data-act="focus-add" data-delta="-5" type="button">−5 min</button></div>
+                  </div>
+                  <div id="focus-status" class="subtle tabular" style="text-align:center;">${timerInt?"Focusing…":"Goal: 90 min / day"}</div>
+                </div>
+              </div>
+              <div class="glass-card pad"><div class="row-between" style="margin-bottom:10px;"><h2 class="card-h">Check in</h2><span class="subtle">Tap bars</span></div><div class="grid-2" style="gap:14px;"><div><div class="subtle" style="margin-bottom:6px;">Mood</div><div class="tap-bars">${[1,2,3,4,5].map((v)=>`<button class="tap-bar" data-act="set-mood" data-val="${v}" type="button" style="height:${v*20}%;background:${v<=(ci.mood||0)?"linear-gradient(to top,#f43f5e,#f59e0b)":"rgba(255,255,255,0.12)"};"></button>`).join("")}</div></div><div><div class="subtle" style="margin-bottom:6px;">Energy</div><div class="tap-bars">${[1,2,3,4,5].map((v)=>`<button class="tap-bar" data-act="set-energy" data-val="${v}" type="button" style="height:${v*20}%;background:${v<=(ci.energy||0)?"linear-gradient(to top,#10b981,#f59e0b)":"rgba(255,255,255,0.12)"};"></button>`).join("")}</div></div></div></div>
+            </div>
+            <div class="col-4">
+              <div class="glass-card pad" style="display:flex;flex-direction:column;gap:10px;">
+                <div class="row-between"><h2 class="card-h"><span style="color:var(--rose);">◎</span>Top 3</h2><span class="subtle tabular">${top3.filter((x)=>x.done).length} of 3</span></div>
+                <div style="display:flex;flex-direction:column;gap:7px;">${top3.map((t)=>`<div class="item-row"><button class="item-btn" data-act="toggle-top3" data-id="${esc(t.id)}" type="button"><span class="ring-chk" style="border-color:${t.done?"var(--rose)":"rgba(255,255,255,0.32)"};background:${t.done?"var(--rose)":"transparent"};">${t.done?"✓":""}</span><span class="truncate ${t.done?"done-text":""}" style="font-size:12.5px;">${esc(t.text)}</span></button><button class="btn-ghost" data-act="del-top3" data-id="${esc(t.id)}" type="button" style="border:none;cursor:pointer;">✕</button></div>`).join("")||`<div class="subtle">Add up to 3 priorities for today.</div>`}</div>
+                <form id="top3-form" class="row"><input id="top3-input" class="input" maxlength="120" placeholder="Add priority (max 3)…" required /><button class="btn btn-sq btn-sm" type="submit" style="padding:8px 12px;">Add</button></form>
+              </div>
+              <div class="glass-card pad" style="display:flex;flex-direction:column;gap:9px;">
+                <div class="row-between"><h2 class="card-h"><span style="color:var(--amber);">✦</span>Habits</h2><span class="subtle tabular">${(state.habits||[]).filter((h)=>hLogs.includes(h.id)).length} of ${(state.habits||[]).length}</span></div>
+                <div style="display:flex;flex-direction:column;gap:7px;">${(state.habits||[]).map((h,i)=>{const on=hLogs.includes(h.id),c=h.color||DEFAULT_COLORS[i%DEFAULT_COLORS.length],st=habitStreak(h.id),l7=habitLast7(h.id);return `<button class="item-row" style="width:100%;cursor:pointer;" data-act="toggle-habit" data-id="${esc(h.id)}" type="button"><div class="row grow" style="min-width:0;"><span class="ring-chk" style="border-color:${c};background:${on?c:"transparent"};">${on?"✓":""}</span><span class="truncate" style="font-size:12.5px;color:${on?"#fff":"var(--text-soft)"};">${esc(h.name)}</span></div><div class="row" style="gap:6px;flex-shrink:0;"><div class="row hide-sm" style="gap:3px;">${l7.map((v)=>`<span class="s-dot" style="background:${v?c:"rgba(255,255,255,0.14)"};"></span>`).join("")}</div><span class="tabular" style="font-size:12px;font-weight:700;width:18px;text-align:right;">${st}</span></div></button>`;}).join("")}</div>
+              </div>
+              <div class="grid-2" style="gap:14px;">
+                <div class="glass-card pad-sm" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;"><div class="row-between"><span class="subtle" style="font-weight:600;color:rgba(255,255,255,0.75);">${esc(germGoal?.title||"Germany move")}</span>${germGoal?`<button class="btn-ghost" style="border:none;cursor:pointer;font-size:10px;" data-act="edit-goal" data-id="${esc(germGoal.id)}" type="button">Edit</button>`:""}</div><div class="led-rose tabular">${gd}</div><div><div class="subtle truncate">days · ${esc(fmtDateShort(germGoal?.target_date||"2027-09-01"))}</div><div class="bar-track" style="margin-top:8px;"><div class="bar-fill" style="width:${gPct}%;background:linear-gradient(90deg,var(--rose),var(--violet));"></div></div></div></div>
+                <div class="glass-card pad-sm" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;"><div class="row-between"><span class="subtle" style="font-weight:600;color:rgba(255,255,255,0.75);">Debt-free</span>${debtFirst?`<button class="btn-ghost" style="border:none;cursor:pointer;font-size:10px;" data-act="edit-debt" data-id="${esc(debtFirst.id)}" type="button">Edit</button>`:""}</div><div class="led-amber tabular">${dd}</div><div><div class="subtle truncate">${fmtMoney(totals.totalDebt)} left</div><div class="bar-track" style="margin-top:8px;"><div class="bar-fill" style="width:${dPct}%;background:linear-gradient(90deg,var(--amber),var(--emerald));"></div></div></div></div>
+              </div>
+            </div>
+            <div class="col-5 glass-card pad"><h2 class="card-h" style="margin-bottom:8px;"><span style="color:var(--rose);">✎</span>One line a day</h2><textarea id="journal-input" class="textarea" rows="2" maxlength="500" placeholder="One honest line about today…">${esc(state.journals[selectedDate]||"")}</textarea></div>
+            <div class="col-7 glass-card pad"><div class="row-between" style="margin-bottom:8px;"><h2 class="card-h"><span style="color:var(--violet);">≡</span>Clear your head</h2><button id="send-magic-btn" class="btn-ghost" type="button" style="border:none;cursor:pointer;color:#fcd34d;font-size:11px;font-weight:700;">Send to Magic ⌘K →</button></div><form id="dump-form" class="row wrap"><input id="dump-input" class="input grow" maxlength="200" placeholder="Get it out. Sort it later…" required /><select id="dump-tag" class="select" style="width:110px;"><option>Top 3</option><option>Money</option><option>Germany</option><option>Debt</option></select><button class="btn btn-magic btn-sq" style="padding:8px 14px;" type="submit">Add</button></form><div class="row wrap" style="margin-top:10px;gap:6px;">${(state.brain_dump||[]).map((x)=>`<span class="chip">${esc(x.text)} <span class="chip-tag">${esc(x.tag||"Note")}</span><button class="btn-ghost" data-act="del-dump" data-id="${esc(x.id)}" type="button" style="border:none;cursor:pointer;padding:0 2px;">✕</button></span>`).join("")}</div></div>
+          </div>`;
+      }
+
+      function renderWeek() {
+        const start = startOfWeekMon(selectedDate), today = todayIso(), days = Array.from({length:7},(_,i)=>shiftDate(start,i));
+        let all=0, done=0, mins=0;
+        for (const iso of days) for (const t of state.tasks||[]) if (t.date===iso) { all++; mins+=num(t.duration_min,30); if (t.done) done++; }
+        return `<div class="row-between wrap" style="margin-bottom:16px;"><div><h1 class="h1" style="font-size:28px;">Weekly Mission Grid</h1><p class="sub">Week of ${esc(fmtDateShort(start))}</p></div><div class="row wrap"><div class="glass-card" style="padding:6px 12px;font-size:12px;">Focused: <strong class="tabular" style="color:#fcd34d;">${(mins/60).toFixed(1)}h</strong></div><div class="glass-card" style="padding:6px 12px;font-size:12px;">Done: <strong class="tabular" style="color:#6ee7b7;">${done} / ${all}</strong></div><button class="btn btn-icon btn-sm" data-act="shift-week" data-delta="-7" type="button">‹</button><button class="btn btn-sm" data-act="go-today" type="button">This Week</button><button class="btn btn-icon btn-sm" data-act="shift-week" data-delta="7" type="button">›</button></div></div>
+          <div class="week-grid">${days.map((iso,i)=>{const list=(state.tasks||[]).filter((t)=>t.date===iso);return `<div class="glass-card week-col ${iso===today?"is-today":""}"><div class="row-between" style="border-bottom:1px solid rgba(255,255,255,0.07);padding-bottom:8px;"><strong style="font-size:12.5px;">${WEEKDAYS_MON[i]} <span class="subtle tabular">${iso.slice(8)}</span></strong><span class="subtle">${list.length?list.length+" items":"Open"}</span></div><div style="flex:1;padding:10px 0;display:flex;flex-direction:column;gap:5px;">${list.slice(0,5).map((t)=>`<button class="item-btn" data-act="toggle-task" data-id="${esc(t.id)}" type="button" style="font-size:11px;"><span class="s-dot" style="background:${PILLARS[taskPillar(t)].color};"></span><span class="truncate ${t.done?"done-text":""}">${esc(t.title)}</span></button>`).join("")||`<span class="subtle">Tap below to plan</span>`}</div><button class="btn btn-sq btn-sm" style="width:100%;" data-act="jump-day" data-date="${iso}" type="button">+ Open day</button></div>`;}).join("")}</div>`;
+      }
+
+      function renderYear() {
+        const yr = state.year||2027, today = todayIso(), totals = computeTotals();
+        const g = (state.goals||[]).find((x)=>x.pillar==="Germany Fund"||/germany/i.test(x.title));
+        const dPct = totals.totalDebtOrig>0 ? Math.round(((totals.totalDebtOrig-totals.totalDebt)/totals.totalDebtOrig)*100) : 0;
+        const showed = new Set([...Object.keys(state.habit_logs||{}).filter((k)=>(state.habit_logs[k]||[]).length>0), ...(state.tasks||[]).filter((t)=>t.done).map((t)=>t.date), ...Object.keys(state.year_milestones||{})]).size;
+        const dim = MONTHS.map((_,i)=>new Date(Date.UTC(yr,i+1,0)).getUTCDate());
+        const rows = MONTHS.map((m,mi)=>`<div class="hm-row"><span style="font-size:11.5px;font-weight:600;color:var(--muted);">${m}</span>${Array.from({length:31},(_,di)=>{if (di>=dim[mi]) return `<div></div>`;const k=`${yr}-${String(mi+1).padStart(2,"0")}-${String(di+1).padStart(2,"0")}`,ms=state.year_milestones[k],p=dayPct(k);let st="",ttl=k;if(ms&&PILLARS[ms.pillar]){st=`background:${PILLARS[ms.pillar].color};color:#fff;font-weight:700;box-shadow:0 0 10px ${PILLARS[ms.pillar].glow};`;ttl=`${k}: ${ms.note}`;}else if(p>0){st=`background:rgba(244,63,94,${(0.18+(p/100)*0.45).toFixed(2)});color:#fff;`;ttl=`${k}: ${p}%`;}return `<button class="year-tile ${k===today?"is-today":""}" style="${st}" data-act="edit-ms" data-date="${k}" title="${esc(ttl)}" type="button">${di+1}</button>`;}).join("")}</div>`).join("");
+        return `<div class="grid-4" style="margin-bottom:16px;"><div class="glass-card pad-sm"><div class="subtle">Target Move Date</div><div style="font-size:19px;font-weight:800;margin-top:4px;">${esc(fmtDateShort(g?.target_date||"2027-09-01"))}</div></div><div class="glass-card pad-sm"><div class="subtle">Debt Progress</div><div class="tabular" style="font-size:19px;font-weight:800;color:#fcd34d;margin-top:4px;">${dPct}% cleared</div></div><div class="glass-card pad-sm"><div class="subtle">Primary Focus</div><div style="font-size:19px;font-weight:800;margin-top:4px;" class="truncate">${esc(state.habits?.[0]?.name||"Deep Work")}</div></div><div class="glass-card pad-sm"><div class="subtle">Days You Showed Up</div><div class="tabular" style="font-size:19px;font-weight:800;color:#fda4af;margin-top:4px;">${showed}</div></div></div>
+          <div class="glass-card pad"><div class="row-between wrap" style="margin-bottom:14px;"><div><h1 style="margin:0;font-size:21px;font-weight:800;">All of ${yr}, at once</h1><p class="sub" style="font-size:12px;">Tap any day tile to assign a pillar milestone or jump straight to that day.</p></div><div class="row wrap" style="gap:10px;">${Object.entries(PILLARS).map(([k,v])=>`<span class="row" style="gap:5px;font-size:11.5px;"><span style="width:10px;height:10px;border-radius:3px;background:${v.color};"></span>${k}</span>`).join("")}</div></div><div class="hm-scroll"><div class="hm-inner">${rows}</div></div></div>`;
+      }
+
+      function renderGoals() {
+        const totals = computeTotals(), ccy = state.currency || "AED";
+        const dPct = totals.totalDebtOrig>0 ? Math.min(100, Math.round(((totals.totalDebtOrig-totals.totalDebt)/totals.totalDebtOrig)*100)) : 0;
+        const gPct = totals.totalGoalTarget>0 ? Math.min(100, Math.round((totals.totalGoalSaved/totals.totalGoalTarget)*100)) : 0;
+        return `
+          <div class="row-between wrap" style="margin-bottom:16px;"><div><h1 class="h1" style="font-size:28px;">2027 Goals & Debts</h1><p class="sub">Full control — add, edit, delete, and record payments straight into your ledger.</p></div><div class="row wrap">${currBarHtml()}<button class="btn btn-amber" data-act="add-debt" type="button">+ Add Debt</button><button class="btn btn-rose" data-act="add-goal" type="button">+ Add Goal</button></div></div>
+          <div class="grid-2" style="margin-bottom:20px;">
+            <div class="glass-card pad"><div class="row-between"><span style="font-size:12px;font-weight:700;color:#fcd34d;">Total Remaining Debt</span><span class="subtle tabular">${dPct}% cleared</span></div><div class="tabular" style="font-size:30px;font-weight:800;margin-top:6px;">${fmtMoney(totals.totalDebt,ccy)}</div><div class="bar-track" style="height:8px;margin-top:10px;"><div class="bar-fill" style="width:${dPct}%;background:linear-gradient(90deg,var(--amber),var(--emerald));"></div></div></div>
+            <div class="glass-card pad"><div class="row-between"><span style="font-size:12px;font-weight:700;color:#fda4af;">Total Goal Savings</span><span class="subtle tabular">${gPct}% saved</span></div><div class="tabular" style="font-size:30px;font-weight:800;margin-top:6px;">${fmtMoney(totals.totalGoalSaved,ccy)}</div><div class="bar-track" style="height:8px;margin-top:10px;"><div class="bar-fill" style="width:${gPct}%;background:linear-gradient(90deg,var(--rose),var(--violet));"></div></div></div>
+          </div>
+          <h2 class="card-h" style="font-size:16px;margin-bottom:12px;"><span class="s-dot" style="width:9px;height:9px;background:var(--amber);"></span>Active Debts</h2>
+          <div class="grid-2" style="margin-bottom:22px;">${(state.debts||[]).map((d)=>{const tot=num(d.total_amount),rem=Math.max(0,num(d.remaining_amount)),paid=Math.max(0,tot-rem),pct=tot>0?Math.min(100,Math.round((paid/tot)*100)):0,days=Math.max(1,daysBetween(todayIso(),d.target_date||"2027-06-30"));return `<div class="glass-card pad" style="display:flex;flex-direction:column;gap:12px;"><div class="row-between"><div><div class="row"><strong style="font-size:17px;">${esc(d.title)}</strong>${d.due_day?`<span class="chip-tag" style="background:rgba(245,158,11,0.2);color:#fcd34d;">Due ${d.due_day}th</span>`:""}</div><div class="subtle">Target: ${esc(d.target_date)}${d.min_payment?` · Min: ${fmtMoney(d.min_payment,ccy)}/mo`:""}</div></div><div class="row" style="gap:4px;"><button class="btn-ghost" data-act="edit-debt" data-id="${esc(d.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-debt" data-id="${esc(d.id)}" type="button" style="border:none;cursor:pointer;">✕</button></div></div><div><div class="row-between" style="font-size:12px;margin-bottom:5px;"><span class="muted tabular">${fmtMoney(paid,ccy)} paid (${pct}%)</span><strong class="tabular" style="color:#fcd34d;">${fmtMoney(rem,ccy)} left</strong></div><div class="bar-track" style="height:8px;"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--amber),var(--emerald));"></div></div></div><div style="display:flex;flex-direction:column;gap:5px;"><div class="step-row"><span class="muted">Monthly pace</span><strong class="tabular">${fmtMoney(rem/Math.max(1,days/30.44),ccy)}</strong></div><div class="step-row" style="background:var(--amber);color:#0c0a0f;"><strong>Weekly action</strong><strong class="tabular">${fmtMoney(rem/Math.max(1,days/7),ccy)}</strong></div></div><button class="btn btn-amber btn-sq" style="width:100%;" data-act="pay-debt" data-id="${esc(d.id)}" type="button">Record Payment</button></div>`;}).join("")||`<div class="glass-card pad subtle">No active debts — click "+ Add Debt" if tracking one.</div>`}</div>
+          <h2 class="card-h" style="font-size:16px;margin-bottom:12px;"><span class="s-dot" style="width:9px;height:9px;background:var(--rose);"></span>Savings & Life Goals</h2>
+          <div class="grid-3">${(state.goals||[]).map((g)=>{const c=(PILLARS[g.pillar]||PILLARS["Germany Fund"]).color,cur=num(g.current_amount),tot=Math.max(1,num(g.target_amount)),rem=Math.max(0,tot-cur),pct=Math.min(100,Math.round((cur/tot)*100)),days=Math.max(1,daysBetween(todayIso(),g.target_date||"2027-12-31"));return `<div class="glass-card pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;"><div style="display:flex;flex-direction:column;gap:10px;"><div class="row-between"><span class="chip-tag" style="background:${c}28;color:${c};font-weight:700;">${esc(g.pillar)}</span><div class="row" style="gap:4px;"><button class="btn-ghost" data-act="edit-goal" data-id="${esc(g.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-goal" data-id="${esc(g.id)}" type="button" style="border:none;cursor:pointer;">✕</button></div></div><div><strong style="font-size:17px;">${esc(g.title)}</strong><div class="subtle tabular">${fmtMoney(cur,g.currency||ccy)} of ${fmtMoney(tot,g.currency||ccy)} (${pct}%) · By ${esc(g.target_date)}</div><div class="bar-track" style="height:8px;margin-top:8px;"><div class="bar-fill" style="width:${pct}%;background:${c};"></div></div></div><div style="display:flex;flex-direction:column;gap:5px;"><div class="step-row"><span class="muted">Monthly</span><strong class="tabular">${fmtMoney(rem/Math.max(1,days/30.44),g.currency||ccy)}</strong></div><div class="step-row" style="background:${c};color:#0c0a0f;"><strong>Weekly action</strong><strong class="tabular">${fmtMoney(rem/Math.max(1,days/7),g.currency||ccy)}</strong></div></div></div><button class="btn btn-sq" style="width:100%;" data-act="dep-goal" data-id="${esc(g.id)}" type="button">+ Add Deposit</button></div>`;}).join("")||`<div class="glass-card pad subtle">No goals yet — click "+ Add Goal".</div>`}</div>`;
+      }
+
+      function renderMoney() {
+        const totals = computeTotals();
+        const groups = [
+          { label: "Cash & Banks", types: ["checking","cash"], color: "#10b981" },
+          { label: "Savings Vaults", types: ["savings","investment"], color: "#f43f5e" },
+          { label: "Credit Cards & Loans", types: ["credit","loan"], color: "#f59e0b" },
+        ];
+        const accHtml = groups.map((grp) => {
+          const list = (state.accounts||[]).filter((a)=>grp.types.includes(a.type));
+          if (!list.length) return "";
+          return `<div style="margin-bottom:14px;"><div class="subtle" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:7px;"><span class="s-dot" style="width:7px;height:7px;background:${grp.color};"></span>${grp.label}</div><div class="grid-4">${list.map((a)=>{
+            const isL = LIABILITY_TYPES.has(a.type);
+            const today = todayIso();
+            const pending = (a.pending_payments || []).filter((p) => p.status !== "paid").sort((x, y) => (x.due_date || "9999-99-99").localeCompare(y.due_date || "9999-99-99"));
+            const nextPP = pending[0] || null;
+            const dueStr = nextPP?.due_date || a.due_date || "";
+            let dueBadge = "";
+            if (dueStr) {
+              const isOverdue = dueStr < today;
+              const diffDays = daysBetween(today, dueStr);
+              const isSoon = !isOverdue && diffDays <= 7;
+              const dObj = new Date(dueStr + "T12:00:00Z");
+              const shortD = `${MONTHS[dObj.getUTCMonth()]} ${dObj.getUTCDate()}`;
+              const bg = isOverdue ? "rgba(244,63,94,0.2)" : isSoon ? "rgba(245,158,11,0.2)" : "rgba(255,255,255,0.08)";
+              const fg = isOverdue ? "#fda4af" : isSoon ? "#fcd34d" : "rgba(255,255,255,0.75)";
+              const txt = pending.length ? `${pending.length} pending · ${isOverdue ? "Overdue" : "Next"}: ${shortD}` : `${isOverdue ? "Overdue" : "Due"}: ${shortD}`;
+              dueBadge = `<div class="row wrap" style="gap:6px;margin-top:2px;"><span class="chip-tag tabular" style="background:${bg};color:${fg};font-weight:700;">${esc(txt)}</span>${nextPP ? `<button class="btn btn-emerald btn-sq btn-sm" style="padding:2px 8px;font-size:10px;" data-act="pay-pp" data-acc="${esc(a.id)}" data-pp="${esc(nextPP.id)}" type="button">Mark Paid</button>` : ""}</div>`;
+            }
+            const subTxt = a.institution ? `${a.institution} · ${a.type}` : a.type;
+            return `<div class="glass-card pad-sm" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;"><div class="row-between"><div class="grow"><strong class="truncate" style="font-size:13.5px;display:block;">${esc(a.name)}</strong><span class="subtle">${esc(subTxt)}</span></div><div class="row" style="gap:2px;"><button class="btn-ghost" data-act="edit-acc" data-id="${esc(a.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-acc" data-id="${esc(a.id)}" type="button" style="border:none;cursor:pointer;">✕</button></div></div><div class="tabular" style="font-size:20px;font-weight:800;color:${isL?"#fcd34d":"#fff"};">${fmtMoney(a.balance,a.currency)}</div>${dueBadge}</div>`;
+          }).join("")}</div></div>`;
+        }).join("");
+
+        const q = ledgerFilters.q.toLowerCase().trim();
+        const filtered = (state.transactions||[]).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).filter((tx)=>{
+          if (ledgerFilters.type && tx.type !== ledgerFilters.type) return false;
+          if (ledgerFilters.account && tx.account_id !== ledgerFilters.account && tx.to_account_id !== ledgerFilters.account) return false;
+          if (q && !`${tx.reason||""} ${tx.note||""} ${tx.category||""} ${tx.type}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const typeColor = { income: "#34d399", expense: "#fb7185", transfer: "#c4b5fd", debt_payment: "#fcd34d", goal_deposit: "#7dd3fc" };
+        const signMap = { income: "+", expense: "-", transfer: "⇄ ", debt_payment: "-", goal_deposit: "→ " };
+
+        return `
+          <div class="row-between wrap" style="margin-bottom:16px;"><div><h1 class="h1" style="font-size:28px;">Money & Accounts</h1><p class="sub">Live balances calculated directly from opening balances + every transaction.</p></div><div class="row wrap">${currBarHtml()}<button class="btn btn-violet" data-act="open-transfer" type="button">⇄ Transfer</button><button class="btn" data-act="add-acc" type="button">+ Add Account</button><button class="btn btn-emerald-solid" data-act="open-tx" type="button">+ Log Money</button></div></div>
+          <div class="grid-4" style="margin-bottom:18px;">
+            <div class="glass-card pad-sm"><div class="subtle">Net Worth</div><div class="tabular" style="font-size:22px;font-weight:800;margin-top:4px;">${fmtMoney(totals.netWorth)}</div><div class="subtle">Assets minus debts</div></div>
+            <div class="glass-card pad-sm"><div class="subtle">Available Cash</div><div class="tabular" style="font-size:22px;font-weight:800;color:#6ee7b7;margin-top:4px;">${fmtMoney(totals.availCash)}</div><div class="subtle">Checking + Cash</div></div>
+            <div class="glass-card pad-sm"><div class="subtle">Savings / Vaults</div><div class="tabular" style="font-size:22px;font-weight:800;color:#fda4af;margin-top:4px;">${fmtMoney(totals.vaults)}</div><div class="subtle">Germany & reserves</div></div>
+            <div class="glass-card pad-sm"><div class="subtle">Total Debt</div><div class="tabular" style="font-size:22px;font-weight:800;color:#fcd34d;margin-top:4px;">${fmtMoney(totals.totalDebt)}</div><div class="subtle">Cards + Loans</div></div>
+          </div>
+          ${accHtml}
+          <div class="bento" style="margin-top:14px;">
+            <div class="col-8 glass-card pad" style="display:flex;flex-direction:column;gap:12px;">
+              <div class="row-between"><h2 class="card-h" style="font-size:17px;">Transaction Ledger</h2><span class="subtle tabular">${filtered.length} entr${filtered.length===1?"y":"ies"}</span></div>
+              <div class="ledger-filters">
+                <input id="lf-q" class="input" value="${esc(ledgerFilters.q)}" placeholder="Search why, note, category…" />
+                <select id="lf-type" class="select"><option value="">All Types</option>${["income","expense","transfer","debt_payment","goal_deposit"].map((t)=>`<option value="${t}" ${ledgerFilters.type===t?"selected":""}>${t.replace("_"," ")}</option>`).join("")}</select>
+                <select id="lf-acc" class="select"><option value="">All Accounts</option>${(state.accounts||[]).map((a)=>`<option value="${esc(a.id)}" ${ledgerFilters.account===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select>
+              </div>
+              <div class="ledger-scroll"><table class="ledger-table"><thead><tr><th>Date</th><th>What / Why</th><th>Category</th><th>Account</th><th style="text-align:right;">Amount</th><th style="text-align:right;">Actions</th></tr></thead><tbody>
+                ${filtered.map((tx)=>{const f=accById(tx.account_id)?.name||"—",t=tx.to_account_id?` → ${accById(tx.to_account_id)?.name||""}`:"";return `<tr><td class="subtle tabular" style="white-space:nowrap;">${esc(tx.date)}</td><td style="font-weight:600;">${esc(tx.reason||tx.note||tx.category)}</td><td><span class="chip-tag">${esc(tx.category||tx.type)}</span></td><td class="subtle" style="white-space:nowrap;">${esc(f+t)}</td><td class="tabular" style="text-align:right;font-weight:700;color:${typeColor[tx.type]||"#fff"};white-space:nowrap;">${signMap[tx.type]||""}${fmtMoney(tx.amount,tx.currency)}</td><td style="text-align:right;white-space:nowrap;"><button class="btn-ghost" data-act="edit-tx" data-id="${esc(tx.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-tx" data-id="${esc(tx.id)}" type="button" style="border:none;cursor:pointer;">✕</button></td></tr>`;}).join("")||`<tr><td colspan="6" class="subtle" style="text-align:center;padding:22px;">No transactions match filters.</td></tr>`}
+              </tbody></table></div>
+            </div>
+            <div class="col-4 glass-card pad" style="gap:12px;">
+              <div class="row-between"><h2 class="card-h" style="font-size:17px;">Recurring</h2><button class="btn btn-sm" data-act="add-rec" type="button">+ Add</button></div>
+              <div style="display:flex;flex-direction:column;gap:8px;">${(state.recurring||[]).map((r)=>`<div class="item-row"><div class="grow"><strong class="truncate" style="font-size:12.5px;display:block;">${esc(r.title)}</strong><span class="subtle tabular">${esc(r.next_due_date)} · ${esc(accById(r.account_id)?.name||"")}</span></div><div class="row" style="gap:6px;flex-shrink:0;"><span class="tabular" style="font-size:12px;font-weight:700;color:${r.type==="income"?"#6ee7b7":"#fff"};">${fmtMoney(r.amount,r.currency)}</span><button class="btn btn-emerald btn-sq btn-sm" data-act="mark-rec" data-id="${esc(r.id)}" type="button" style="padding:4px 8px;font-size:10px;">Mark Paid</button><button class="btn-ghost" data-act="edit-rec" data-id="${esc(r.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✎</button></div></div>`).join("")||`<div class="subtle">No recurring bills or income yet.</div>`}</div>
+              <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;margin-top:4px;">
+                <div class="subtle" style="font-weight:700;margin-bottom:7px;">Categories</div>
+                <div class="row wrap" style="gap:5px;margin-bottom:8px;">${(state.categories||[]).map((c)=>`<span class="chip" style="padding:3px 8px;font-size:10.5px;">${esc(c)}<button class="btn-ghost" data-act="del-cat" data-val="${esc(c)}" type="button" style="border:none;cursor:pointer;padding:0 2px;">✕</button></span>`).join("")}</div>
+                <form id="cat-form" class="row"><input id="cat-input" class="input" maxlength="32" placeholder="Add category…" required /><button class="btn btn-sq btn-sm" type="submit">Add</button></form>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function renderBalance() {
+        const entries = Object.keys(PILLARS).map((k)=>[k,num(state.balance.scores[k],6)]);
+        const low = entries.reduce((m,c)=>c[1]<m[1]?c:m,entries[0]);
+        const maxR = 110, step = (Math.PI*2)/entries.length;
+        let svg = `<circle cx="0" cy="0" r="${maxR}" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.1)"/>`;
+        entries.forEach(([k,v],i)=>{const a1=-Math.PI/2+i*step,a2=a1+step,r=(v/10)*maxR,mid=(a1+a2)/2;svg+=`<path d="M0 0 L${(r*Math.cos(a1)).toFixed(1)} ${(r*Math.sin(a1)).toFixed(1)} A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${(r*Math.cos(a2)).toFixed(1)} ${(r*Math.sin(a2)).toFixed(1)} Z" fill="${PILLARS[k].color}" fill-opacity="0.72" stroke="rgba(255,255,255,0.28)"/><text x="${((maxR+28)*Math.cos(mid)).toFixed(1)}" y="${((maxR+28)*Math.sin(mid)).toFixed(1)}" fill="rgba(255,255,255,0.85)" font-size="10" font-weight="600" text-anchor="middle" dominant-baseline="middle">${esc(k)}</text>`;});
+        const b = state.balance, ph = b.pillar_hours, slp = num(b.sleep_per_night)*7;
+        const used = slp + num(b.work_per_week) + num(b.chores_per_week) + Object.values(ph).reduce((a,v)=>a+num(v),0);
+        const spare = Math.round((168 - used)*10)/10;
+        const segs = [{h:slp,c:"rgba(255,255,255,0.22)"},{h:num(b.work_per_week),c:"rgba(255,255,255,0.34)"},{h:num(b.chores_per_week),c:"rgba(255,255,255,0.14)"},...Object.keys(PILLARS).map((k)=>({h:num(ph[k]),c:PILLARS[k].color}))];
+        return `<div class="bento" style="margin-top:0;">
+          <div class="col-6 glass-card pad" style="display:flex;flex-direction:column;gap:14px;"><div><h1 style="margin:0;font-size:23px;font-weight:800;">${esc(low[0])} needs you most</h1><p class="sub" style="font-size:12px;">Slide weekly satisfaction (1–10) to keep 2027 sustainable.</p></div><div style="display:grid;place-items:center;"><svg width="310" height="310" style="max-width:100%;overflow:visible;" viewBox="-165 -165 330 330">${svg}</svg></div><div class="form-2" style="gap:14px 22px;">${entries.map(([k,v])=>`<div><div class="row-between" style="font-size:12px;margin-bottom:5px;"><span class="row" style="gap:6px;"><span class="s-dot" style="width:8px;height:8px;background:${PILLARS[k].color};"></span>${esc(k)}</span><strong class="tabular">${v}</strong></div><input class="pillar-slider" type="range" min="1" max="10" value="${v}" data-bs="${esc(k)}" /></div>`).join("")}</div></div>
+          <div class="col-6 glass-card pad" style="display:flex;flex-direction:column;gap:16px;"><div><h2 style="margin:0;font-size:23px;font-weight:800;color:${spare>=0?"#fff":"#fda4af"};">${spare>=0?`This life fits, with ${spare} hours to spare`:`Overbooked by ${Math.abs(spare)} hours!`}</h2><p class="sub" style="font-size:12px;">168 hours in a week. Protect breathing room.</p><div class="budget-bar" style="margin-top:14px;">${segs.map((s)=>`<div class="budget-seg" style="width:${Math.max(0,(s.h/Math.max(168,used))*100)}%;background:${s.c};"></div>`).join("")}</div></div><div class="form-3"><div class="mini-box"><label>Sleep / night</label><input id="bal-sleep" class="tabular" type="number" step="0.5" min="4" max="12" value="${esc(b.sleep_per_night)}"/></div><div class="mini-box"><label>Work / wk</label><input id="bal-work" class="tabular" type="number" step="1" min="0" max="80" value="${esc(b.work_per_week)}"/></div><div class="mini-box"><label>Chores / wk</label><input id="bal-chores" class="tabular" type="number" step="1" min="0" max="60" value="${esc(b.chores_per_week)}"/></div></div><div style="display:flex;flex-direction:column;gap:7px;">${Object.keys(PILLARS).map((k)=>`<div class="item-row"><span class="row" style="font-size:12px;"><span class="s-dot" style="width:9px;height:9px;background:${PILLARS[k].color};"></span>${esc(k)}</span><div class="row" style="gap:6px;"><button class="btn btn-sq btn-sm" data-act="bal-hr" data-name="${esc(k)}" data-delta="-0.5" type="button">−</button><strong class="tabular" style="font-size:12px;width:54px;text-align:center;">${num(ph[k])} h/wk</strong><button class="btn btn-sq btn-sm" data-act="bal-hr" data-name="${esc(k)}" data-delta="0.5" type="button">+</button></div></div>`).join("")}</div></div>
+        </div>`;
+      }
+
+      function bindEvents(host) {
+        $("plan-form")?.addEventListener("submit", (e) => { e.preventDefault(); const t=$("plan-input").value.trim(); if (!t) return; const p=$("plan-pillar").value, c=PILLARS[p].cat; state.tasks.push({ id:newId("t"), title:t, pillar:p, category:c, date:selectedDate, time:"", duration_min:30, done:false, priority:2, private:c==="money" }); queueSave(true); render(); });
+        $("top3-form")?.addEventListener("submit", (e) => { e.preventDefault(); const v=$("top3-input").value.trim(); if (!v) return; const a=state.top3_by_day[selectedDate]||=[]; a.push({ id:newId("p"), text:v, done:false }); if (a.length>3) a.shift(); queueSave(true); render(); });
+        $("dump-form")?.addEventListener("submit", (e) => { e.preventDefault(); const v=$("dump-input").value.trim(); if (!v) return; state.brain_dump.unshift({ id:newId("d"), text:v, tag:$("dump-tag").value }); queueSave(true); render(); });
+        $("cat-form")?.addEventListener("submit", (e) => { e.preventDefault(); const v=$("cat-input").value.trim(); if (!v||state.categories.includes(v)) return; state.categories.push(v); queueSave(true); render(); });
+        $("send-magic-btn")?.addEventListener("click", () => openMagic($("dump-input")?.value.trim() || ""));
+        $("journal-input")?.addEventListener("input", (e) => { state.journals[selectedDate] = e.target.value; queueSave(false); });
+        $("no-spend-btn")?.addEventListener("click", () => { const c = state.checkins[selectedDate] ||= { mood:4, energy:4, no_spend:false }; c.no_spend = !c.no_spend; queueSave(true); render(); });
+        $("timer-btn")?.addEventListener("click", () => {
+          if (timerInt) { clearInterval(timerInt); timerInt = null; render(); }
+          else { timerInt = setInterval(() => { timerSec++; if ($("focus-status")) $("focus-status").textContent=`Focusing · ${String(Math.floor(timerSec/60)).padStart(2,"0")}:${String(timerSec%60).padStart(2,"0")}`; if (timerSec%60===0) { state.focus_blocks[selectedDate]=num(state.focus_blocks[selectedDate])+1; if ($("focus-val")) $("focus-val").textContent=state.focus_blocks[selectedDate]; queueSave(false); } }, 1000); render(); }
+        });
+        $("lf-q")?.addEventListener("input", (e) => { ledgerFilters.q = e.target.value; const pos = e.target.selectionStart; render(); const el = $("lf-q"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } });
+        $("lf-type")?.addEventListener("change", (e) => { ledgerFilters.type = e.target.value; render(); });
+        $("lf-acc")?.addEventListener("change", (e) => { ledgerFilters.account = e.target.value; render(); });
+        host.querySelectorAll("[data-bs]").forEach((el) => { el.addEventListener("input", () => { state.balance.scores[el.dataset.bs] = Number(el.value); queueSave(false); }); el.addEventListener("change", () => render()); });
+        for (const [id,k] of [["bal-sleep","sleep_per_night"],["bal-work","work_per_week"],["bal-chores","chores_per_week"]]) $(id)?.addEventListener("change", (e) => { state.balance[k] = Math.max(0, num(e.target.value)); syncCanonicalBalance(); queueSave(true); render(); });
+        host.querySelectorAll("[data-act]").forEach((el) => el.addEventListener("click", () => handleAct(el)));
+      }
+
+      function handleAct(el) {
+        const a = el.dataset.act;
+        if (a==="shift-day"||a==="shift-week") { selectedDate = shiftDate(selectedDate, Number(el.dataset.delta)); render(); }
+        else if (a==="go-today") { selectedDate = todayIso(); render(); }
+        else if (a==="go-tab") switchTab(el.dataset.tab);
+        else if (a==="jump-day") { selectedDate = el.dataset.date; switchTab("today"); }
+        else if (a==="toggle-task") { const t = state.tasks.find((x)=>x.id===el.dataset.id); if (t) { t.done=!t.done; queueSave(true); render(); } }
+        else if (a==="toggle-priv") { const t = state.tasks.find((x)=>x.id===el.dataset.id); if (t) { t.private=!t.private; queueSave(true); render(); } }
+        else if (a==="del-task") { state.tasks = state.tasks.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); }
+        else if (a==="toggle-top3") { const x = (state.top3_by_day[selectedDate]||[]).find((i)=>i.id===el.dataset.id); if (x) { x.done=!x.done; queueSave(true); render(); } }
+        else if (a==="del-top3") { state.top3_by_day[selectedDate] = (state.top3_by_day[selectedDate]||[]).filter((i)=>i.id!==el.dataset.id); queueSave(true); render(); }
+        else if (a==="toggle-habit") { const l = state.habit_logs[selectedDate]||=[]; const i=l.indexOf(el.dataset.id); if (i>=0) l.splice(i,1); else l.push(el.dataset.id); queueSave(true); render(); }
+        else if (a==="focus-add") { state.focus_blocks[selectedDate] = Math.max(0, num(state.focus_blocks[selectedDate])+Number(el.dataset.delta)); queueSave(true); render(); }
+        else if (a==="set-mood"||a==="set-energy") { const c = state.checkins[selectedDate]||={mood:4,energy:4,no_spend:false}; c[a==="set-mood"?"mood":"energy"]=Number(el.dataset.val); queueSave(true); render(); }
+        else if (a==="del-dump") { state.brain_dump = state.brain_dump.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); }
+        else if (a==="edit-ms") { editingYearKey=el.dataset.date; const ms=state.year_milestones[editingYearKey]||{}; $("day-modal-title").textContent=`Milestone · ${editingYearKey}`; $("day-modal-pillar").value=ms.pillar||""; $("day-modal-note").value=ms.note||""; openModal("day-modal"); }
+        else if (a==="set-ccy") { state.currency = el.dataset.val; queueSave(true); render(); }
+        else if (a==="open-tx") openTxModal({ type: "expense" });
+        else if (a==="open-transfer") openTxModal({ type: "transfer" });
+        else if (a==="edit-tx") openTxModal({ id: el.dataset.id });
+        else if (a==="del-tx") { const prev=state.transactions.find((x)=>x.id===el.dataset.id); state.transactions=state.transactions.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); if(prev) showToast("Transaction deleted","Undo",()=>{state.transactions.unshift(prev);queueSave(true);render();},6000); }
+        else if (a==="add-acc") openAccountModal();
+        else if (a==="edit-acc") openAccountModal(el.dataset.id);
+        else if (a==="pay-pp") {
+          const acc = accById(el.dataset.acc);
+          const pp = acc?.pending_payments?.find((x)=>x.id===el.dataset.pp);
+          if (!acc || !pp) return;
+          const isLiab = LIABILITY_TYPES.has(acc.type);
+          const linkedDebt = isLiab ? (state.debts||[]).find((d)=>d.linked_account_id===acc.id) : null;
+          const paySrc = isLiab ? ((state.accounts||[]).find((x)=>!LIABILITY_TYPES.has(x.type))?.id || acc.id) : acc.id;
+          const amt = num(pp.amount);
+          const tx = {
+            id: newId("tx"), date: todayIso(), type: isLiab ? "debt_payment" : "expense",
+            amount: amt, currency: acc.currency || state.currency || "AED",
+            account_id: paySrc, to_account_id: isLiab && paySrc !== acc.id ? acc.id : null,
+            category: isLiab ? "Debt Payment" : "Other",
+            reason: `${acc.name} — ${pp.label || "Payment"}`, note: `${acc.name} — ${pp.label || "Payment"}`,
+            goal_id: null, debt_id: linkedDebt?.id || null, tags: ["scheduled"],
+          };
+          pp.status = "paid";
+          if (amt > 0) state.transactions.unshift(tx);
+          queueSave(true); render();
+          showToast(`Marked "${pp.label || "Payment"}" paid`, "Undo", () => {
+            pp.status = "pending";
+            if (amt > 0) state.transactions = state.transactions.filter((t)=>t.id!==tx.id);
+            queueSave(true); render();
+          }, 8000);
+        }
+        else if (a==="del-acc") { state.accounts=state.accounts.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); showToast("Account deleted"); }
+        else if (a==="add-debt") openDebtModal();
+        else if (a==="edit-debt") openDebtModal(el.dataset.id);
+        else if (a==="del-debt") { state.debts=state.debts.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); showToast("Debt removed"); }
+        else if (a==="pay-debt") { const d=debtById(el.dataset.id); openTxModal({ type:"debt_payment", debt_id:d?.id, to_account_id:d?.linked_account_id||"", category:"Debt Payment", amount:d?.min_payment||"", reason:d?.title||"" }); }
+        else if (a==="add-goal") openGoalModal();
+        else if (a==="edit-goal") openGoalModal(el.dataset.id);
+        else if (a==="del-goal") { state.goals=state.goals.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); showToast("Goal removed"); }
+        else if (a==="dep-goal") { const g=goalById(el.dataset.id); openTxModal({ type:g?.pillar==="Income"?"income":"goal_deposit", goal_id:g?.id, to_account_id:g?.pillar!=="Income"?g?.linked_account_id:"", category:g?.pillar==="Income"?"Client Work":"Savings", reason:g?.title||"" }); }
+        else if (a==="add-rec") openRecurringModal();
+        else if (a==="edit-rec") openRecurringModal(el.dataset.id);
+        else if (a==="mark-rec") { const r=(state.recurring||[]).find((x)=>x.id===el.dataset.id); if(!r) return; state.transactions.unshift({ id:newId("tx"), date:todayIso(), type:r.type, amount:r.amount, currency:r.currency||state.currency, account_id:r.account_id, to_account_id:null, category:r.category||"Other", reason:r.title, note:r.title, goal_id:null, debt_id:null, tags:["recurring"] }); r.next_due_date=addFreq(r.next_due_date||todayIso(),r.frequency); queueSave(true); render(); showToast(`Marked "${r.title}" paid`); }
+        else if (a==="del-cat") { state.categories=state.categories.filter((c)=>c!==el.dataset.val); queueSave(true); render(); }
+        else if (a==="bal-hr") { state.balance.pillar_hours[el.dataset.name]=Math.max(0,Math.round((num(state.balance.pillar_hours[el.dataset.name])+Number(el.dataset.delta))*10)/10); syncCanonicalBalance(); queueSave(true); render(); }
+      }
+
+      // Milestone Modal
+      $("day-modal-save").addEventListener("click", () => { if (!editingYearKey) return; const p=$("day-modal-pillar").value; if (!p) delete state.year_milestones[editingYearKey]; else state.year_milestones[editingYearKey]={pillar:p,note:$("day-modal-note").value.trim()||p}; queueSave(true); closeModal("day-modal"); render(); showToast("Milestone saved"); });
+      $("day-modal-jump").addEventListener("click", () => { if (!editingYearKey) return; selectedDate=editingYearKey; closeModal("day-modal"); switchTab("today"); });
+
+      // Magic Capture (⌘K)
+      function openMagic(prefill = "") { openModal("magic-modal"); $("magic-error").classList.add("hidden"); if (prefill) $("magic-input").value = prefill; setTimeout(() => $("magic-input").focus(), 40); renderCaptureHistory(); }
+      $("open-magic").addEventListener("click", () => openMagic());
+      document.querySelectorAll("[data-magic-ex]").forEach((b) => b.addEventListener("click", () => { $("magic-input").value = b.dataset.magicEx; $("magic-input").focus(); }));
+      async function renderCaptureHistory() {
+        try { captures = (await api("/api/capture/history")).captures || []; } catch {}
+        $("magic-history").innerHTML = captures.length ? `<div class="subtle" style="margin-bottom:6px;font-weight:700;">Recent captures</div>` + captures.slice(0,5).map((c)=>`<div class="row-between" style="padding:5px 0;font-size:11.5px;"><span class="grow truncate">${esc(c.summary||c.raw_text)} <span class="subtle mono">· ${esc(c.status)}</span></span>${c.status==="applied"?`<button class="btn btn-sm" data-undo-cap="${esc(c.id)}" type="button">Undo</button>`:""}</div>`).join("") : `<div class="subtle">No recent captures yet.</div>`;
+        $("magic-history").querySelectorAll("[data-undo-cap]").forEach((b) => b.addEventListener("click", () => undoCapture(b.dataset.undoCap)));
+      }
+      async function undoCapture(id) {
+        try { const res = await api(`/api/capture/${encodeURIComponent(id)}/undo`, { method: "POST" }); version=res.version; state=res.state; ensureExt(); render(); renderCaptureHistory(); showToast("Capture undone; balances restored"); }
+        catch (err) { showToast(err.message); }
+      }
+      function renderMagicPreview(cap) {
+        const plan = cap.plan || {}, acts = plan.actions || [], box = $("magic-preview");
+        box.classList.remove("hidden");
+        box.innerHTML = `<div class="item-row" style="flex-direction:column;align-items:stretch;gap:8px;border-color:rgba(139,92,246,0.45);"><div class="row-between"><strong style="font-size:12.5px;">${esc(plan.summary||"Parsed actions")}</strong><span class="year-chip tabular">${Math.round((plan.confidence||0)*100)}%</span></div>${(plan.warnings||[]).length?`<div class="subtle" style="color:#fcd34d;">${esc(plan.warnings.join(" · "))}</div>`:""}${acts.map((a)=>`<div class="row-between wrap" style="padding-top:6px;border-top:1px solid rgba(255,255,255,0.06);font-size:12px;"><div><span class="chip-tag">${esc(a.type.replace("_"," "))}</span> <strong style="margin-left:4px;">${esc(a.reason||a.title)}</strong>${a.category?` <span class="chip-tag">${esc(a.category)}</span>`:""}${a.account_name?` <span class="subtle">${esc(a.account_name)}${a.to_account_name?" → "+esc(a.to_account_name):""}</span>`:""}</div><span class="subtle tabular">${a.amount?esc(fmtMoney(a.amount,a.currency)):""}</span></div>`).join("")}<div class="row" style="justify-content:flex-end;margin-top:4px;"><button id="cap-cancel" class="btn btn-sm" type="button">Cancel</button><button id="cap-ok" class="btn btn-emerald-solid btn-sm" type="button" ${acts.length?"":"disabled"}>Confirm</button></div></div>`;
+        $("cap-cancel").addEventListener("click", async () => { await api(`/api/capture/${encodeURIComponent(cap.id)}/cancel`, { method: "POST" }).catch(()=>{}); box.classList.add("hidden"); renderCaptureHistory(); });
+        $("cap-ok")?.addEventListener("click", async () => {
+          try { const res = await api(`/api/capture/${encodeURIComponent(cap.id)}/confirm`, { method: "POST" }); version=res.version; state=res.state; ensureExt(); box.classList.add("hidden"); $("magic-input").value=""; closeModal("magic-modal"); render(); showToast(res.summary.split("\n")[0]||"Applied!","Undo",()=>undoCapture(res.capture_id),10000); }
+          catch (err) { $("magic-error").textContent = err.message; $("magic-error").classList.remove("hidden"); }
+        });
+      }
+      $("magic-form").addEventListener("submit", async (e) => {
+        e.preventDefault(); const text = $("magic-input").value.trim(); if (!text) return;
+        $("magic-parse-btn").disabled = true; $("magic-parse-btn").textContent = "Parsing…"; $("magic-error").classList.add("hidden");
+        try { renderMagicPreview(await api("/api/capture/parse", { method: "POST", body: { text } })); }
+        catch (err) { $("magic-error").textContent = err.message; $("magic-error").classList.remove("hidden"); }
+        finally { $("magic-parse-btn").disabled = false; $("magic-parse-btn").textContent = "Parse"; }
+      });
+
+      // Settings
+      $("open-settings").addEventListener("click", async () => {
+        openModal("settings-modal"); const f = meta.features || {};
+        $("settings-features").innerHTML = [["Gemini AI",f.ai],["Telegram Bot (Owner Locked)",f.telegram],["Apple Calendar (.ics Redacted)",f.ics],["TOTP 2FA",meta.totp_required],["Timezone",true,meta.timezone]].map(([l,on,val])=>`<div class="item-row" style="font-size:12px;"><span class="muted">${esc(l)}</span><strong style="color:${on?"#6ee7b7":"#fcd34d"};">${esc(val || (on?"Enabled":"Not set"))}</strong></div>`).join("");
+        try { const info = await api("/api/ics-info"); $("ics-url-input").value = info.enabled ? info.url : "Disabled — set ICS_FEED_TOKEN in .env"; } catch { $("ics-url-input").value = "Unavailable"; }
+      });
+      $("copy-ics-btn").addEventListener("click", async () => { const v = $("ics-url-input").value; if (!v.startsWith("http")) return; try { await navigator.clipboard.writeText(v); showToast("Calendar URL copied"); } catch { $("ics-url-input").select(); } });
+      $("backup-btn").addEventListener("click", async () => { try { showToast(`Backup: ${(await api("/api/backup", { method: "POST" })).backup}`); } catch (err) { showToast(err.message); } });
+      $("logout-btn").addEventListener("click", async () => { await api("/api/auth/logout", { method: "POST" }).catch(()=>{}); closeModal("settings-modal"); showLogin(); });
+
+      document.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { if (!state) return; e.preventDefault(); openMagic(); }
+        else if (e.key === "Escape") document.querySelectorAll(".modal-backdrop").forEach((m) => m.classList.add("hidden"));
+      });
+      if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+      bootstrap();
+    })();
+  </script>
+</body>
+</html>
