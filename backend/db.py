@@ -27,7 +27,9 @@ BALANCE_KEYS = (
 ACCOUNT_TYPES = ("checking", "savings", "cash", "credit", "loan", "investment", "crypto")
 LIABILITY_TYPES = {"credit", "loan"}
 TX_TYPES = ("income", "expense", "transfer", "debt_payment", "goal_deposit")
-RECURRING_FREQS = ("weekly", "monthly", "yearly")
+RECURRING_FREQS = ("one_off", "weekly", "monthly", "yearly")
+BILL_SCOPES = ("personal", "business")
+BILL_STATUSES = ("overdue", "upcoming", "paid")
 
 DEFAULT_CATEGORIES = [
     "Salary",
@@ -37,6 +39,7 @@ DEFAULT_CATEGORIES = [
     "Food",
     "Transport",
     "Utilities",
+    "Business",
     "Subscriptions",
     "Visa/Docs",
     "Health",
@@ -267,8 +270,22 @@ def migrate_state(raw: Any, usd_per_unit: dict[str, float] | None = None) -> dic
         s["recurring"] = []
     for rec in s["recurring"]:
         if isinstance(rec, dict):
-            rec.setdefault("currency", base_ccy)
-            rec.setdefault("frequency", "monthly")
+            rec["currency"] = str(rec.get("currency") or base_ccy).upper()
+            freq = str(rec.get("frequency") or "monthly")
+            rec["frequency"] = freq if freq in RECURRING_FREQS else "monthly"
+            rec["amount"] = round_ccy(max(0.0, _num(rec.get("amount"), 0.0)), rec["currency"])
+            rec["scope"] = "business" if rec.get("scope") == "business" else "personal"
+            due = str(rec.get("due_date") or rec.get("next_due_date") or "")[:10]
+            rec["due_date"] = due
+            rec["next_due_date"] = due
+            status = str(rec.get("status") or "upcoming")
+            rec["status"] = status if status in BILL_STATUSES else "upcoming"
+            default_remind = 60 if rec["frequency"] == "yearly" else 7
+            raw_remind = rec.get("remind_days_before")
+            rec["remind_days_before"] = (
+                max(0, int(_num(raw_remind, default_remind))) if raw_remind is not None else default_remind
+            )
+            rec.setdefault("category", "Business" if rec["scope"] == "business" else "Other")
             rec.setdefault("active", True)
 
     # Migrate legacy dict-based goals: { debt: {...}, germany: {...}, income: {...} }

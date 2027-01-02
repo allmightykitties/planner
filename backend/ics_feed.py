@@ -149,4 +149,29 @@ def build_ics_feed(state: dict, settings: Settings) -> bytes:
                 except ValueError:
                     pass
 
+    # Neutral all-day reminders for unpaid yearly renewals (no titles, amounts, or license numbers exposed).
+    for rec in state.get("recurring", []):
+        if not isinstance(rec, dict) or not rec.get("active", True):
+            continue
+        if rec.get("frequency") != "yearly" or rec.get("status") == "paid" or rec.get("type") == "income":
+            continue
+        d_str = str(rec.get("due_date") or rec.get("next_due_date") or "")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d_str) or d_str < pay_min or d_str > pay_max:
+            continue
+        try:
+            d = date.fromisoformat(d_str)
+        except ValueError:
+            continue
+        rec_uid = re.sub(r"[^a-zA-Z0-9_-]", "", str(rec.get("id", "rec")))
+        ren_hash = hashlib.sha256(f"ren:{rec_uid}:{d_str}".encode("utf-8")).hexdigest()[:16]
+        ev = Event()
+        ev.add("uid", f"planner-ren-{ren_hash}@fiyazkoya.com")
+        ev.add("summary", "Renewal Due")
+        ev.add("description", "planner renewal reminder — open dashboard for details.")
+        ev.add("class", "PRIVATE")
+        ev.add("dtstamp", datetime.now(tz))
+        ev.add("dtstart", d)
+        ev.add("dtend", d + timedelta(days=1))
+        cal.add_component(ev)
+
     return cal.to_ical()

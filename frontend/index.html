@@ -471,23 +471,44 @@
     </form>
   </div>
 
-  <!-- RECURRING MODAL -->
-  <div id="recurring-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Recurring Editor">
+  <!-- BILLS & RENEWALS MODAL -->
+  <div id="recurring-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Bill or Renewal Editor">
     <form id="recurring-form" class="modal-card modal-sm">
-      <div class="row-between" style="margin-bottom:12px;"><strong id="rec-modal-title" style="font-size:17px;">Add Recurring Item</strong><button class="btn btn-icon btn-sm" data-close="recurring-modal" type="button">✕</button></div>
+      <div class="row-between" style="margin-bottom:12px;"><strong id="rec-modal-title" style="font-size:17px;">Add Bill / Renewal</strong><button class="btn btn-icon btn-sm" data-close="recurring-modal" type="button">✕</button></div>
       <input type="hidden" id="rec-id" />
-      <div class="field"><label for="rec-title">Title</label><input id="rec-title" class="input" required maxlength="80" placeholder="e.g., Rent, Internet, Salary" /></div>
+      <div class="field"><label for="rec-title">Title</label><input id="rec-title" class="input" required maxlength="80" placeholder="e.g., Rent #1, Electricity, Trade License Renewal" /></div>
       <div class="form-2">
-        <div class="field"><label for="rec-type">Type</label><select id="rec-type" class="select"><option value="expense">Bill / Expense</option><option value="income">Expected Income</option><option value="debt_payment">Debt Payment</option><option value="goal_deposit">Goal Deposit</option></select></div>
+        <div class="field"><label for="rec-type">Type</label><select id="rec-type" class="select"><option value="expense">Bill / Renewal</option><option value="income">Expected Income</option><option value="debt_payment">Debt Payment</option><option value="goal_deposit">Goal Deposit</option></select></div>
+        <div class="field"><label for="rec-scope">Scope</label><select id="rec-scope" class="select"><option value="personal">Personal</option><option value="business">Business</option></select></div>
         <div class="field"><label for="rec-amount">Amount</label><input id="rec-amount" class="input tabular" type="number" step="any" min="0.00000001" required /></div>
-        <div class="field"><label for="rec-acc">Account</label><select id="rec-acc" class="select"></select></div>
+        <div class="field"><label for="rec-ccy">Currency</label><select id="rec-ccy" class="select"><optgroup label="Fiat"><option>AED</option><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option></optgroup><optgroup label="Crypto"><option>USDT</option><option>USDC</option><option>BTC</option><option>ETH</option><option>SOL</option></optgroup></select></div>
+        <div class="field"><label for="rec-freq">Frequency</label><select id="rec-freq" class="select"><option value="one_off">One-off</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="weekly">Weekly</option></select></div>
+        <div class="field"><label for="rec-date">Due Date</label><input id="rec-date" class="input" type="date" required /></div>
         <div class="field"><label for="rec-cat">Category</label><select id="rec-cat" class="select"></select></div>
-        <div class="field"><label for="rec-freq">Frequency</label><select id="rec-freq" class="select"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="yearly">Yearly</option></select></div>
-        <div class="field"><label for="rec-date">Next Due Date</label><input id="rec-date" class="input" type="date" required /></div>
+        <div class="field"><label for="rec-acc">Default Account</label><select id="rec-acc" class="select"></select></div>
+        <div class="field"><label for="rec-remind">Remind Days Before</label><input id="rec-remind" class="input tabular" type="number" min="0" max="365" value="7" /></div>
+        <div class="field"><label for="rec-status">Status</label><select id="rec-status" class="select"><option value="upcoming">Auto (Upcoming / Overdue)</option><option value="paid">Paid</option></select></div>
       </div>
       <div class="row-between" style="margin-top:16px;">
         <button id="rec-del-btn" class="btn btn-rose btn-sm hidden" type="button">Delete</button>
         <div class="row" style="margin-left:auto;"><button class="btn btn-sm" data-close="recurring-modal" type="button">Cancel</button><button class="btn btn-white btn-sm" type="submit">Save</button></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- MARK BILL PAID ACCOUNT PICKER MODAL -->
+  <div id="pay-bill-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pay Bill">
+    <form id="pay-bill-form" class="modal-card modal-sm">
+      <div class="row-between" style="margin-bottom:10px;"><strong style="font-size:17px;">Mark Bill Paid</strong><button class="btn btn-icon btn-sm" data-close="pay-bill-modal" type="button">✕</button></div>
+      <input type="hidden" id="pay-bill-id" />
+      <div id="pay-bill-summary" class="item-row" style="margin-bottom:12px;font-size:13px;"></div>
+      <div class="form-2">
+        <div class="field"><label for="pay-bill-acc">Pay From Account</label><select id="pay-bill-acc" class="select" required></select></div>
+        <div class="field"><label for="pay-bill-date">Payment Date</label><input id="pay-bill-date" class="input" type="date" required /></div>
+      </div>
+      <div class="row" style="justify-content:flex-end;margin-top:16px;">
+        <button class="btn btn-sm" data-close="pay-bill-modal" type="button">Cancel</button>
+        <button class="btn btn-emerald-solid btn-sm" type="submit">Confirm &amp; Log Tx</button>
       </div>
     </form>
   </div>
@@ -577,6 +598,7 @@
       let saveTimer = null, savingInFlight = false, saveDirty = false, activeSavePromise = null;
       let toastTimer = null, toastCb = null, timerInt = null, timerSec = 0, orbTimer = null;
       let ledgerFilters = { q: "", type: "", account: "" };
+      let billFilter = "all", includeOverdueInNW = false;
       const cloneObj = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 
       const $ = (id) => document.getElementById(id);
@@ -1040,14 +1062,17 @@
       function populateSelects() {
         const accOpts = (state.accounts||[]).map((a)=>`<option value="${esc(a.id)}">${esc(a.name)} (${fmtMoney(a.balance,a.currency)})</option>`).join("");
         const accNone = `<option value="">None</option>` + accOpts;
+        const catSet = Array.from(new Set([...(state.categories||[]), "Business", "Visa/Docs"]));
         const catOpts = (state.categories||[]).map((c)=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+        const billCatOpts = catSet.map((c)=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
         $("tx-account").innerHTML = accOpts;
         $("tx-to-account").innerHTML = `<option value="">(Optional)</option>` + accOpts;
         $("tx-category").innerHTML = catOpts;
         $("goal-acc").innerHTML = accNone;
         $("debt-acc").innerHTML = accNone;
-        $("rec-acc").innerHTML = accOpts;
-        $("rec-cat").innerHTML = catOpts;
+        $("rec-acc").innerHTML = accNone;
+        $("rec-cat").innerHTML = billCatOpts;
+        if ($("pay-bill-acc")) $("pay-bill-acc").innerHTML = accOpts;
       }
       function syncTxUI() {
         document.querySelectorAll(".tx-type-btn").forEach((b) => b.classList.toggle("active", b.dataset.txtype === currentTxType));
@@ -1253,21 +1278,98 @@
       });
       $("goal-del-btn").addEventListener("click", () => { state.goals = state.goals.filter((g)=>g.id!==$("goal-id").value); queueSave(true); closeModal("goal-modal"); render(); showToast("Goal removed"); });
 
+      const billDueDate = (r) => r?.due_date || r?.next_due_date || "";
+      const billEffStatus = (r, today = todayIso()) => {
+        if (r?.status === "paid") return "paid";
+        const d = billDueDate(r);
+        if (d && d < today) return "overdue";
+        return "upcoming";
+      };
+      const billRemindDays = (r) => r?.remind_days_before ?? (r?.frequency === "yearly" ? 60 : 7);
+
+      $("rec-freq").addEventListener("change", () => {
+        const f = $("rec-freq").value, cur = $("rec-remind").value;
+        if (f === "yearly" && (cur === "" || Number(cur) === 7)) $("rec-remind").value = 60;
+        else if (f !== "yearly" && Number(cur) === 60) $("rec-remind").value = 7;
+      });
       function openRecurringModal(id = "") {
         populateSelects(); const r = id ? (state.recurring||[]).find((x)=>x.id===id) : null;
-        $("rec-modal-title").textContent = r ? "Edit Recurring Item" : "Add Recurring Item";
+        $("rec-modal-title").textContent = r ? "Edit Bill / Renewal" : "Add Bill / Renewal";
         $("rec-id").value = r?.id || ""; $("rec-title").value = r?.title || ""; $("rec-type").value = r?.type || "expense";
-        $("rec-amount").value = r?.amount ?? ""; $("rec-acc").value = r?.account_id || state.accounts?.[0]?.id || "";
-        $("rec-cat").value = r?.category || "Utilities"; $("rec-freq").value = r?.frequency || "monthly"; $("rec-date").value = r?.next_due_date || todayIso();
+        $("rec-scope").value = r?.scope === "business" ? "business" : "personal";
+        $("rec-amount").value = r?.amount ?? ""; $("rec-ccy").value = r?.currency || state.currency || "AED";
+        $("rec-acc").value = r?.account_id || "";
+        const cat = r?.category || "Utilities";
+        if (cat && !Array.from($("rec-cat").options).some((o)=>o.value===cat)) $("rec-cat").insertAdjacentHTML("beforeend", `<option>${esc(cat)}</option>`);
+        $("rec-cat").value = cat;
+        $("rec-freq").value = r?.frequency || "monthly";
+        $("rec-date").value = billDueDate(r) || todayIso();
+        $("rec-remind").value = billRemindDays(r);
+        $("rec-status").value = r?.status === "paid" ? "paid" : "upcoming";
         $("rec-del-btn").classList.toggle("hidden", !r); openModal("recurring-modal");
       }
       $("recurring-form").addEventListener("submit", (e) => {
-        e.preventDefault(); const id = $("rec-id").value;
-        const item = { id: id || newId("rec"), title: $("rec-title").value.trim(), type: $("rec-type").value, amount: Math.max(0.01, rnd2($("rec-amount").value)), currency: state.currency || "AED", account_id: $("rec-acc").value || null, category: $("rec-cat").value || "Other", frequency: $("rec-freq").value, next_due_date: $("rec-date").value || todayIso(), active: true };
+        e.preventDefault(); const id = $("rec-id").value, ccy = $("rec-ccy").value, freq = $("rec-freq").value;
+        const due = $("rec-date").value || todayIso();
+        const item = {
+          id: id || newId("rec"), title: $("rec-title").value.trim(), type: $("rec-type").value,
+          scope: $("rec-scope").value === "business" ? "business" : "personal",
+          amount: Math.max(0.00000001, roundCcy($("rec-amount").value, ccy)), currency: ccy,
+          account_id: $("rec-acc").value || null, category: $("rec-cat").value || "Other",
+          frequency: freq, due_date: due, next_due_date: due,
+          status: $("rec-status").value === "paid" ? "paid" : "upcoming",
+          remind_days_before: Math.max(0, Number($("rec-remind").value === "" ? (freq === "yearly" ? 60 : 7) : $("rec-remind").value)),
+          active: true,
+        };
         if (id) { const i = state.recurring.findIndex((x)=>x.id===id); if (i>=0) state.recurring[i] = item; } else state.recurring.push(item);
-        queueSave(true); closeModal("recurring-modal"); render(); showToast("Recurring item saved");
+        queueSave(true); closeModal("recurring-modal"); render(); showToast("Bill saved");
       });
-      $("rec-del-btn").addEventListener("click", () => { state.recurring = state.recurring.filter((x)=>x.id!==$("rec-id").value); queueSave(true); closeModal("recurring-modal"); render(); });
+      $("rec-del-btn").addEventListener("click", () => { state.recurring = state.recurring.filter((x)=>x.id!==$("rec-id").value); queueSave(true); closeModal("recurring-modal"); render(); showToast("Bill deleted"); });
+
+      function openPayBillModal(id) {
+        const r = (state.recurring||[]).find((x)=>x.id===id); if (!r) return;
+        populateSelects();
+        const base = state.currency || "AED", rc = String(r.currency || base).toUpperCase();
+        const equiv = rc !== base ? ` <span class="subtle tabular">≈ ${fmtMoney(convertAmt(r.amount, rc, base), base)}</span>` : "";
+        $("pay-bill-id").value = r.id;
+        $("pay-bill-summary").innerHTML = `<div class="grow"><strong>${esc(r.title)}</strong><div class="subtle">${esc(r.scope==="business"?"Business":"Personal")} · ${esc(String(r.frequency||"monthly").replace("_","-"))} · due ${esc(billDueDate(r))}</div></div><div class="tabular" style="font-weight:800;color:#fcd34d;">${fmtMoney(r.amount, rc)}${equiv}</div>`;
+        const fallbackAcc = (state.accounts||[]).find((a)=>!LIABILITY_TYPES.has(a.type))?.id || state.accounts?.[0]?.id || "";
+        $("pay-bill-acc").value = r.account_id && accById(r.account_id) ? r.account_id : fallbackAcc;
+        $("pay-bill-date").value = todayIso();
+        openModal("pay-bill-modal");
+      }
+      function payBill(id, accId, payDate = todayIso()) {
+        const r = (state.recurring||[]).find((x)=>x.id===id); if (!r) return null;
+        const prev = { status: r.status, due_date: r.due_date, next_due_date: r.next_due_date };
+        const tx = {
+          id: newId("tx"), date: payDate || todayIso(), type: r.type || "expense",
+          amount: roundCcy(r.amount, r.currency || state.currency),
+          currency: String(r.currency || state.currency || "AED").toUpperCase(),
+          account_id: accId || null, to_account_id: null,
+          category: r.category || (r.scope === "business" ? "Business" : "Other"),
+          reason: r.title, note: r.title, goal_id: null, debt_id: null,
+          tags: ["bill", r.scope === "business" ? "business" : "personal"],
+        };
+        state.transactions.unshift(tx);
+        if (r.frequency === "one_off") {
+          r.status = "paid";
+        } else {
+          const next = addFreq(billDueDate(r) || payDate || todayIso(), r.frequency);
+          r.due_date = next; r.next_due_date = next; r.status = "upcoming";
+        }
+        return { r, prev, tx };
+      }
+      $("pay-bill-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const res = payBill($("pay-bill-id").value, $("pay-bill-acc").value, $("pay-bill-date").value);
+        if (!res) return;
+        queueSave(true); closeModal("pay-bill-modal"); render();
+        showToast(`Marked "${res.r.title}" paid`, "Undo", () => {
+          Object.assign(res.r, res.prev);
+          state.transactions = state.transactions.filter((t)=>t.id!==res.tx.id);
+          queueSave(true); render();
+        }, 8000);
+      });
 
       // Orb & helpers
       function orbTicksSvg() {
@@ -1397,8 +1499,15 @@
         const g = (state.goals||[]).find((x)=>x.pillar==="Germany Fund"||/germany/i.test(x.title));
         const dPct = totals.totalDebtOrig>0 ? Math.round(((totals.totalDebtOrig-totals.totalDebt)/totals.totalDebtOrig)*100) : 0;
         const showed = new Set([...Object.keys(state.habit_logs||{}).filter((k)=>(state.habit_logs[k]||[]).length>0), ...(state.tasks||[]).filter((t)=>t.done).map((t)=>t.date), ...Object.keys(state.year_milestones||{})]).size;
+        const yearlyByDate = {};
+        for (const r of state.recurring || []) {
+          const d = billDueDate(r);
+          if (r.active !== false && r.frequency === "yearly" && r.status !== "paid" && r.type !== "income" && d.startsWith(yr + "-")) {
+            (yearlyByDate[d] ||= []).push(r);
+          }
+        }
         const dim = MONTHS.map((_,i)=>new Date(Date.UTC(yr,i+1,0)).getUTCDate());
-        const rows = MONTHS.map((m,mi)=>`<div class="hm-row"><span style="font-size:11.5px;font-weight:600;color:var(--muted);">${m}</span>${Array.from({length:31},(_,di)=>{if (di>=dim[mi]) return `<div></div>`;const k=`${yr}-${String(mi+1).padStart(2,"0")}-${String(di+1).padStart(2,"0")}`,ms=state.year_milestones[k],p=dayPct(k);let st="",ttl=k;if(ms&&PILLARS[ms.pillar]){st=`background:${PILLARS[ms.pillar].color};color:#fff;font-weight:700;box-shadow:0 0 10px ${PILLARS[ms.pillar].glow};`;ttl=`${k}: ${ms.note}`;}else if(p>0){st=`background:rgba(244,63,94,${(0.18+(p/100)*0.45).toFixed(2)});color:#fff;`;ttl=`${k}: ${p}%`;}return `<button class="year-tile ${k===today?"is-today":""}" style="${st}" data-act="edit-ms" data-date="${k}" title="${esc(ttl)}" type="button">${di+1}</button>`;}).join("")}</div>`).join("");
+        const rows = MONTHS.map((m,mi)=>`<div class="hm-row"><span style="font-size:11.5px;font-weight:600;color:var(--muted);">${m}</span>${Array.from({length:31},(_,di)=>{if (di>=dim[mi]) return `<div></div>`;const k=`${yr}-${String(mi+1).padStart(2,"0")}-${String(di+1).padStart(2,"0")}`,ms=state.year_milestones[k],rens=yearlyByDate[k],p=dayPct(k);let st="",ttl=k;if(ms&&PILLARS[ms.pillar]){st=`background:${PILLARS[ms.pillar].color};color:#fff;font-weight:700;box-shadow:0 0 10px ${PILLARS[ms.pillar].glow};`;ttl=`${k}: ${ms.note}`;}else if(rens?.length){const isBiz=rens.some((x)=>x.scope==="business"||/visa|doc/i.test(x.category||""));st=`background:${isBiz?"rgba(139,92,246,0.42)":"rgba(245,158,11,0.38)"};border:1px solid ${isBiz?"#a78bfa":"#fbbf24"};color:#fff;font-weight:700;`;ttl=`${k}: Renewal · ${rens.map((x)=>x.title).join(", ")}`;}else if(p>0){st=`background:rgba(244,63,94,${(0.18+(p/100)*0.45).toFixed(2)});color:#fff;`;ttl=`${k}: ${p}%`;}if(ms&&rens?.length) ttl+=` | Renewal: ${rens.map((x)=>x.title).join(", ")}`;return `<button class="year-tile ${k===today?"is-today":""}" style="${st}" data-act="edit-ms" data-date="${k}" title="${esc(ttl)}" type="button">${di+1}</button>`;}).join("")}</div>`).join("");
         return `<div class="grid-4" style="margin-bottom:16px;"><div class="glass-card pad-sm"><div class="subtle">Target Move Date</div><div style="font-size:19px;font-weight:800;margin-top:4px;">${esc(fmtDateShort(g?.target_date||"2027-09-01"))}</div></div><div class="glass-card pad-sm"><div class="subtle">Debt Progress</div><div class="tabular" style="font-size:19px;font-weight:800;color:#fcd34d;margin-top:4px;">${dPct}% cleared</div></div><div class="glass-card pad-sm"><div class="subtle">Primary Focus</div><div style="font-size:19px;font-weight:800;margin-top:4px;" class="truncate">${esc(state.habits?.[0]?.name||"Deep Work")}</div></div><div class="glass-card pad-sm"><div class="subtle">Days You Showed Up</div><div class="tabular" style="font-size:19px;font-weight:800;color:#fda4af;margin-top:4px;">${showed}</div></div></div>
           <div class="glass-card pad"><div class="row-between wrap" style="margin-bottom:14px;"><div><h1 style="margin:0;font-size:21px;font-weight:800;">All of ${yr}, at once</h1><p class="sub" style="font-size:12px;">Tap any day tile to assign a pillar milestone or jump straight to that day.</p></div><div class="row wrap" style="gap:10px;">${Object.entries(PILLARS).map(([k,v])=>`<span class="row" style="gap:5px;font-size:11.5px;"><span style="width:10px;height:10px;border-radius:3px;background:${v.color};"></span>${k}</span>`).join("")}</div></div><div class="hm-scroll"><div class="hm-inner">${rows}</div></div></div>`;
       }
@@ -1472,17 +1581,34 @@
         const typeColor = { income: "#34d399", expense: "#fb7185", transfer: "#c4b5fd", debt_payment: "#fcd34d", goal_deposit: "#7dd3fc" };
         const signMap = { income: "+", expense: "-", transfer: "⇄ ", debt_payment: "-", goal_deposit: "→ " };
 
+        const today = todayIso();
+        const allBills = (state.recurring || []).map((r) => ({ r, eff: billEffStatus(r, today), due: billDueDate(r) }));
+        const overdueBills = allBills.filter((x) => x.eff === "overdue" && x.r.type !== "income");
+        const overdueTotal = roundCcy(overdueBills.reduce((s, x) => s + convertAmt(x.r.amount, x.r.currency || base, base), 0), base);
+        const shownNW = includeOverdueInNW ? roundCcy(totals.netWorth - overdueTotal, base) : totals.netWorth;
+        const visibleBills = allBills
+          .filter(({ r, eff }) => {
+            if (billFilter === "overdue") return eff === "overdue" && r.type !== "income";
+            if (billFilter === "personal") return (r.scope || "personal") === "personal";
+            if (billFilter === "business") return r.scope === "business";
+            return true;
+          })
+          .sort((a, b) => {
+            const rank = (x) => (x.eff === "overdue" ? 0 : x.eff === "upcoming" ? 1 : 2);
+            return (rank(a) - rank(b)) || (a.due || "9999-99-99").localeCompare(b.due || "9999-99-99");
+          });
+
         return `
           <div class="row-between wrap" style="margin-bottom:16px;"><div><h1 class="h1" style="font-size:28px;">Money & Accounts</h1><p class="sub">Live multi-currency balances calculated directly from opening balances + transactions.</p></div><div class="row wrap">${fxChipHtml()}${currBarHtml()}<button class="btn btn-violet" data-act="open-transfer" type="button">⇄ Transfer</button><button class="btn" data-act="add-acc" type="button">+ Add Account</button><button class="btn btn-emerald-solid" data-act="open-tx" type="button">+ Log Money</button></div></div>
           <div class="grid-4" style="margin-bottom:18px;">
-            <div class="glass-card pad-sm"><div class="subtle">Net Worth</div><div class="tabular" style="font-size:22px;font-weight:800;margin-top:4px;">${fmtMoney(totals.netWorth)}</div><div class="subtle">${totals.cryptoTotal>0?`Incl. ${fmtMoney(totals.cryptoTotal)} crypto`:"Assets minus debts"}</div></div>
+            <div class="glass-card pad-sm"><div class="subtle">Net Worth</div><div class="tabular" style="font-size:22px;font-weight:800;margin-top:4px;">${fmtMoney(shownNW)}</div><div class="subtle">${includeOverdueInNW&&overdueTotal>0?`After ${fmtMoney(overdueTotal)} overdue`:(totals.cryptoTotal>0?`Incl. ${fmtMoney(totals.cryptoTotal)} crypto`:"Assets minus debts")}</div></div>
             <div class="glass-card pad-sm"><div class="subtle">Available Cash</div><div class="tabular" style="font-size:22px;font-weight:800;color:#6ee7b7;margin-top:4px;">${fmtMoney(totals.availCash)}</div><div class="subtle">Checking + Cash</div></div>
             <div class="glass-card pad-sm"><div class="subtle">Savings / Vaults</div><div class="tabular" style="font-size:22px;font-weight:800;color:#fda4af;margin-top:4px;">${fmtMoney(totals.vaults)}</div><div class="subtle">Germany & reserves</div></div>
             <div class="glass-card pad-sm"><div class="subtle">Total Debt</div><div class="tabular" style="font-size:22px;font-weight:800;color:#fcd34d;margin-top:4px;">${fmtMoney(totals.totalDebt)}</div><div class="subtle">Cards + Loans (synced)</div></div>
           </div>
           ${accHtml}
           <div class="bento" style="margin-top:14px;">
-            <div class="col-8 glass-card pad" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="col-7 glass-card pad" style="display:flex;flex-direction:column;gap:12px;">
               <div class="row-between"><h2 class="card-h" style="font-size:17px;">Transaction Ledger</h2><span class="subtle tabular">${filtered.length} entr${filtered.length===1?"y":"ies"}</span></div>
               <div class="ledger-filters">
                 <input id="lf-q" class="input" value="${esc(ledgerFilters.q)}" placeholder="Search why, note, category…" />
@@ -1499,9 +1625,27 @@
                 }).join("")||`<tr><td colspan="6" class="subtle" style="text-align:center;padding:22px;">No transactions match filters.</td></tr>`}
               </tbody></table></div>
             </div>
-            <div class="col-4 glass-card pad" style="gap:12px;">
-              <div class="row-between"><h2 class="card-h" style="font-size:17px;">Recurring</h2><button class="btn btn-sm" data-act="add-rec" type="button">+ Add</button></div>
-              <div style="display:flex;flex-direction:column;gap:8px;">${(state.recurring||[]).map((r)=>`<div class="item-row"><div class="grow"><strong class="truncate" style="font-size:12.5px;display:block;">${esc(r.title)}</strong><span class="subtle tabular">${esc(r.next_due_date)} · ${esc(accById(r.account_id)?.name||"")}</span></div><div class="row" style="gap:6px;flex-shrink:0;"><span class="tabular" style="font-size:12px;font-weight:700;color:${r.type==="income"?"#6ee7b7":"#fff"};">${fmtMoney(r.amount,r.currency)}</span><button class="btn btn-emerald btn-sq btn-sm" data-act="mark-rec" data-id="${esc(r.id)}" type="button" style="padding:4px 8px;font-size:10px;">Mark Paid</button><button class="btn-ghost" data-act="edit-rec" data-id="${esc(r.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✎</button></div></div>`).join("")||`<div class="subtle">No recurring bills or income yet.</div>`}</div>
+            <div class="col-5 glass-card pad" style="gap:11px;">
+              <div class="row-between wrap" style="gap:8px;">
+                <h2 class="card-h" style="font-size:17px;">Bills &amp; Renewals</h2>
+                <button class="btn btn-sm" data-act="add-rec" type="button">+ Add</button>
+              </div>
+              <div class="row-between wrap" style="gap:8px;">
+                <div class="nav-pill-bar" style="padding:2px;">
+                  ${[["all","All"],["overdue",`Overdue${overdueBills.length?` (${overdueBills.length})`:""}`],["personal","Personal"],["business","Business"]].map(([k,lbl])=>`<button class="nav-tab ${billFilter===k?"active":""}" style="padding:3px 9px;font-size:10.5px;" data-act="bill-filter" data-val="${k}" type="button">${esc(lbl)}</button>`).join("")}
+                </div>
+                ${overdueBills.length?`<span class="chip-tag tabular" style="background:rgba(244,63,94,0.2);color:#fda4af;font-weight:700;">Overdue: ${fmtMoney(overdueTotal,base)}</span>`:""}
+              </div>
+              ${overdueBills.length?`<label class="row subtle" style="font-size:11px;gap:6px;cursor:pointer;"><input id="toggle-overdue-nw" type="checkbox" ${includeOverdueInNW?"checked":""} />Subtract overdue bills from Net Worth</label>`:""}
+              <div style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;">${visibleBills.map(({r,eff,due})=>{
+                const rc=String(r.currency||base).toUpperCase(), freqLbl=String(r.frequency||"monthly").replace("_","-");
+                const isSoon = eff==="upcoming" && due && due>=today && daysBetween(today,due)<=billRemindDays(r);
+                const badgeBg = eff==="overdue"?"rgba(244,63,94,0.22)":eff==="paid"?"rgba(16,185,129,0.2)":isSoon?"rgba(245,158,11,0.2)":"rgba(255,255,255,0.08)";
+                const badgeFg = eff==="overdue"?"#fda4af":eff==="paid"?"#6ee7b7":isSoon?"#fcd34d":"rgba(255,255,255,0.7)";
+                const badgeTxt = eff==="overdue"?"Overdue":eff==="paid"?"Paid":isSoon?"Due soon":"Upcoming";
+                const equiv = rc!==base ? `<div class="subtle tabular" style="font-size:10px;">≈ ${fmtMoney(convertAmt(r.amount,rc,base),base)}</div>` : "";
+                return `<div class="item-row wrap" style="gap:8px;${eff==="paid"?"opacity:0.62;":""}"><div class="grow" style="min-width:130px;"><div class="row wrap" style="gap:5px;"><strong class="truncate ${eff==="paid"?"done-text":""}" style="font-size:12.5px;">${esc(r.title)}</strong><span class="chip-tag" style="background:${badgeBg};color:${badgeFg};font-weight:700;">${badgeTxt}</span></div><div class="subtle tabular" style="margin-top:2px;">${esc(r.scope==="business"?"Business":"Personal")} · ${esc(freqLbl)} · ${esc(r.category||"Other")}${due?` · ${esc(due)}`:""}</div></div><div class="row" style="gap:6px;flex-shrink:0;"><div style="text-align:right;"><div class="tabular" style="font-size:12px;font-weight:700;color:${r.type==="income"?"#6ee7b7":eff==="overdue"?"#fda4af":"#fff"};">${fmtMoney(r.amount,rc)}</div>${equiv}</div>${eff!=="paid"?`<button class="btn btn-emerald btn-sq btn-sm" data-act="mark-rec" data-id="${esc(r.id)}" type="button" style="padding:4px 8px;font-size:10px;">Mark Paid</button>`:""}<button class="btn-ghost" data-act="edit-rec" data-id="${esc(r.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✎</button></div></div>`;
+              }).join("")||`<div class="subtle" style="padding:10px 0;">No bills or renewals match this filter.</div>`}</div>
               <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;margin-top:4px;">
                 <div class="subtle" style="font-weight:700;margin-bottom:7px;">Categories</div>
                 <div class="row wrap" style="gap:5px;margin-bottom:8px;">${(state.categories||[]).map((c)=>`<span class="chip" style="padding:3px 8px;font-size:10.5px;">${esc(c)}<button class="btn-ghost" data-act="del-cat" data-val="${esc(c)}" type="button" style="border:none;cursor:pointer;padding:0 2px;">✕</button></span>`).join("")}</div>
@@ -1542,6 +1686,7 @@
         $("lf-q")?.addEventListener("input", (e) => { ledgerFilters.q = e.target.value; const pos = e.target.selectionStart; render(); const el = $("lf-q"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } });
         $("lf-type")?.addEventListener("change", (e) => { ledgerFilters.type = e.target.value; render(); });
         $("lf-acc")?.addEventListener("change", (e) => { ledgerFilters.account = e.target.value; render(); });
+        $("toggle-overdue-nw")?.addEventListener("change", (e) => { includeOverdueInNW = e.target.checked; render(); });
         host.querySelectorAll("[data-bs]").forEach((el) => { el.addEventListener("input", () => { state.balance.scores[el.dataset.bs] = Number(el.value); queueSave(false); }); el.addEventListener("change", () => render()); });
         for (const [id,k] of [["bal-sleep","sleep_per_night"],["bal-work","work_per_week"],["bal-chores","chores_per_week"]]) $(id)?.addEventListener("change", (e) => { state.balance[k] = Math.max(0, num(e.target.value)); syncCanonicalBalance(); queueSave(true); render(); });
         host.querySelectorAll("[data-act]").forEach((el) => el.addEventListener("click", () => handleAct(el)));
@@ -1613,7 +1758,8 @@
         else if (a==="dep-goal") { const g=goalById(el.dataset.id); openTxModal({ type:g?.pillar==="Income"?"income":"goal_deposit", goal_id:g?.id, to_account_id:g?.pillar!=="Income"?g?.linked_account_id:"", category:g?.pillar==="Income"?"Client Work":"Savings", reason:g?.title||"" }); }
         else if (a==="add-rec") openRecurringModal();
         else if (a==="edit-rec") openRecurringModal(el.dataset.id);
-        else if (a==="mark-rec") { const r=(state.recurring||[]).find((x)=>x.id===el.dataset.id); if(!r) return; state.transactions.unshift({ id:newId("tx"), date:todayIso(), type:r.type, amount:r.amount, currency:r.currency||state.currency, account_id:r.account_id, to_account_id:null, category:r.category||"Other", reason:r.title, note:r.title, goal_id:null, debt_id:null, tags:["recurring"] }); r.next_due_date=addFreq(r.next_due_date||todayIso(),r.frequency); queueSave(true); render(); showToast(`Marked "${r.title}" paid`); }
+        else if (a==="bill-filter") { billFilter = el.dataset.val; render(); }
+        else if (a==="mark-rec") openPayBillModal(el.dataset.id);
         else if (a==="del-cat") { state.categories=state.categories.filter((c)=>c!==el.dataset.val); queueSave(true); render(); }
         else if (a==="bal-hr") { state.balance.pillar_hours[el.dataset.name]=Math.max(0,Math.round((num(state.balance.pillar_hours[el.dataset.name])+Number(el.dataset.delta))*10)/10); syncCanonicalBalance(); queueSave(true); render(); }
       }

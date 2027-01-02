@@ -63,6 +63,35 @@ def format_pending_payments(state: dict[str, Any], today: date) -> list[str]:
     return [line for _, line in items[:10]]
 
 
+def format_bills_summary(state: dict[str, Any], today: date) -> list[str]:
+    """Return overdue and upcoming bills/renewals within each item's remind_days_before window."""
+    items: list[tuple[date, str]] = []
+    default_ccy = state.get("currency", "AED")
+    for rec in state.get("recurring", []):
+        if not isinstance(rec, dict) or not rec.get("active", True):
+            continue
+        if rec.get("status") == "paid" or rec.get("type", "expense") == "income":
+            continue
+        d_str = str(rec.get("due_date") or rec.get("next_due_date") or "")
+        try:
+            due_d = date.fromisoformat(d_str)
+        except ValueError:
+            continue
+        freq = str(rec.get("frequency") or "monthly")
+        default_remind = 60 if freq == "yearly" else 7
+        remind = int(rec.get("remind_days_before") if rec.get("remind_days_before") is not None else default_remind)
+        delta = (due_d - today).days
+        if delta <= max(0, remind):
+            tag = "OVERDUE" if delta < 0 else ("today" if delta == 0 else f"in {delta}d")
+            scope = "[Biz]" if rec.get("scope") == "business" else "[Personal]"
+            ccy = str(rec.get("currency") or default_ccy).upper()
+            amt = float(rec.get("amount") or 0)
+            amt_txt = f" · {_fmt_amt(amt, ccy)} {ccy}" if amt > 0 else ""
+            items.append((due_d, f"• {scope} {rec.get('title', 'Bill')} ({d_str}, {tag}){amt_txt}"))
+    items.sort(key=lambda x: x[0])
+    return [line for _, line in items[:15]]
+
+
 def format_today_summary(state: dict[str, Any], now_local: datetime) -> str:
     today = now_local.strftime("%Y-%m-%d")
     tasks = [t for t in state.get("tasks", []) if t.get("date") == today]
@@ -85,6 +114,10 @@ def format_today_summary(state: dict[str, Any], now_local: datetime) -> str:
     if due_lines:
         lines.append("\nUpcoming / Overdue Payments:")
         lines.extend(due_lines)
+    bill_lines = format_bills_summary(state, now_local.date())
+    if bill_lines:
+        lines.append("\nBills & Renewals (Overdue / Upcoming):")
+        lines.extend(bill_lines)
     return "\n".join(lines)
 
 
