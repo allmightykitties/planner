@@ -10,11 +10,12 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from backend.config import Settings
-from backend.db import BALANCE_KEYS, migrate_state, recompute_finance
+from backend.db import BALANCE_KEYS, LIABILITY_TYPES, migrate_state, recompute_finance
+from backend.fx import ALL_CURRENCIES, COIN_DECIMALS_8, round_ccy
 
 VALID_TASK_CATEGORIES = {"deep", "admin", "health", "money", "life", "rest"}
 VALID_TX_TYPES = {"income", "expense", "transfer", "debt_payment", "goal_deposit"}
-VALID_CURRENCIES = {"AED", "EUR", "USD", "GBP", "INR"}
+VALID_CURRENCIES = set(ALL_CURRENCIES)
 
 SENSITIVE_KEYWORDS = re.compile(
     r"\b(debt|loan|credit|card|salary|paycheck|bank|rent|tax|visa|medical|doctor|therapy|"
@@ -50,8 +51,11 @@ class CaptureAction(BaseModel):
         default=None,
         description="Why the money moved or short transaction description (e.g. 'groceries at Carrefour').",
     )
-    amount: float | None = Field(default=None, description="Positive numeric money amount.")
-    currency: str | None = Field(default=None, description="ISO currency code such as AED, EUR, USD.")
+    amount: float | None = Field(default=None, description="Positive numeric money or crypto amount.")
+    currency: str | None = Field(
+        default=None,
+        description="Currency/ticker code: fiat (AED, INR, USD, EUR, GBP) or crypto (USDT, USDC, BTC, ETH, SOL).",
+    )
     account_id: str | None = Field(default=None, description="Matching source account ID from provided accounts list.")
     account_name: str | None = Field(default=None, description="Source account name if ID is uncertain.")
     to_account_id: str | None = Field(default=None, description="Destination account ID for transfers/deposits/debt payments.")
@@ -123,6 +127,7 @@ def _build_system_instruction(state: dict[str, Any], now_local: datetime) -> str
         "You are the Magic Capture parser for 'planner', a private personal life & money dashboard.\n"
         f"Current local date/time: {now_local.strftime('%Y-%m-%d %H:%M %A')} ({now_local.tzinfo}).\n"
         f"Default currency: {default_ccy}.\n"
+        f"Supported currencies — Fiat: AED, INR, USD, EUR, GBP; Crypto: USDT, USDC, BTC, ETH, SOL.\n"
         f"Accounts (read-only): {'; '.join(accounts) if accounts else 'none'}.\n"
         f"Goals (read-only): {'; '.join(goals) if goals else 'none'}.\n"
         f"Debts (read-only): {'; '.join(debts) if debts else 'none'}.\n"
@@ -131,11 +136,13 @@ def _build_system_instruction(state: dict[str, Any], now_local: datetime) -> str
         f"Open tasks: {', '.join(open_tasks) if open_tasks else 'none'}.\n"
         "Rules:\n"
         "- Extract every discrete action mentioned by the user into actions.\n"
+        "- Recognize fiat (AED, INR, USD, EUR, GBP) and crypto tickers (USDT, USDC, BTC, ETH, SOL) accurately.\n"
+        "- Route crypto income, purchases, or transfers to the matching crypto wallet account (type 'crypto') when present.\n"
         "- Resolve relative dates ('today', 'tomorrow', 'next Monday') to YYYY-MM-DD.\n"
         "- Set private=true on tasks involving money, debt, loans, medical/health appointments, bills, or visas.\n"
         "- Match account_id/to_account_id, goal_id, debt_id, and category from the read-only lists above when mentioned.\n"
         "- For transfers between accounts use log_transfer with account_id (from) and to_account_id (to).\n"
-        "- For debt payments use log_debt_payment with debt_id (and account_id for source account).\n"
+        "- For debt/card/BNPL payments use log_debt_payment with account_id (source) and to_account_id (matching credit/loan account) and/or debt_id.\n"
         "- For goal/savings deposits (e.g. Germany move fund) use log_goal_deposit with goal_id.\n"
         "- Always fill reason with a concise explanation of why the money moved.\n"
         "- Do not invent actions the user did not imply. If unsure, add a brief warning."
@@ -232,9 +239,10 @@ def apply_capture_actions(
     state: dict[str, Any],
     actions: list[dict[str, Any]],
     now_local: datetime,
+    usd_per_unit: dict[str, float] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Apply validated CaptureActions and recompute all account/goal/debt balances."""
-    s = migrate_state(copy.deepcopy(state))
+    s = migrate_state(copy.deepcopy(state), usd_per_unit)
     today = now_local.strftime("%Y-%m-%d")
     default_ccy = s.get("currency", "AED")
     default_acc_id = s["accounts"][0]["id"] if s.get("accounts") else None
@@ -288,21 +296,44 @@ def apply_capture_actions(
         elif a.type in ("log_expense", "log_income", "log_transfer", "log_debt_payment", "log_goal_deposit", "log_savings"):
             if a.amount is None or a.amount <= 0 or a.amount > 100_000_000:
                 continue
-            amount = round(float(a.amount), 2)
+            amount = round_ccy(float(a.amount), ccy)
+            if amount <= 0:
+                continue
             tx_type = "goal_deposit" if a.type == "log_savings" else a.type.removeprefix("log_")
             if tx_type not in VALID_TX_TYPES:
                 continue
 
             src_acc = _match_by_id_or_name(s["accounts"], a.account_id, a.account_name, "name")
             dst_acc = _match_by_id_or_name(s["accounts"], a.to_account_id, a.to_account_name, "name")
+            if tx_type in ("income", "expense") and not src_acc and ccy in ("USDT", "USDC", "BTC", "ETH", "SOL"):
+                # Prefer matching crypto wallet holding this ticker when user omits wallet name.
+                src_acc = next(
+                    (ac for ac in s["accounts"] if ac.get("type") == "crypto" and ac.get("currency") == ccy),
+                    next((ac for ac in s["accounts"] if ac.get("type") == "crypto"), None),
+                )
             account_id = src_acc["id"] if src_acc else default_acc_id
             to_account_id = dst_acc["id"] if dst_acc else None
 
             goal = _match_by_id_or_name(s["goals"], a.goal_id, a.title if tx_type == "goal_deposit" else None, "title")
             debt = _match_by_id_or_name(s["debts"], a.debt_id, a.title if tx_type == "debt_payment" else None, "title")
 
-            if not debt and (tx_type == "debt_payment" or a.goal_key == "debt") and s["debts"]:
-                debt = s["debts"][0]
+            dst_is_liab = bool(dst_acc and dst_acc.get("type") in LIABILITY_TYPES)
+            if not debt and tx_type == "debt_payment" and dst_is_liab:
+                debt = next((d for d in s["debts"] if d.get("linked_account_id") == dst_acc["id"]), None)
+            elif not debt and tx_type == "debt_payment" and not dst_acc:
+                liab_match = _match_by_id_or_name(
+                    [ac for ac in s["accounts"] if ac.get("type") in LIABILITY_TYPES],
+                    None,
+                    a.to_account_name or a.title,
+                    "name",
+                )
+                if liab_match:
+                    dst_acc = liab_match
+                    to_account_id = liab_match["id"]
+                    dst_is_liab = True
+                    debt = next((d for d in s["debts"] if d.get("linked_account_id") == liab_match["id"]), None)
+                elif a.goal_key == "debt" and s["debts"]:
+                    debt = s["debts"][0]
             if not goal and tx_type == "goal_deposit":
                 if a.goal_key == "germany":
                     goal = _match_by_id_or_name(s["goals"], None, "germany", "title")
@@ -345,12 +376,13 @@ def apply_capture_actions(
                 },
             )
             undo_ops.append({"op": "remove_tx", "id": txid})
-            extra = f" → {dst_acc['name']}" if (tx_type == "transfer" and dst_acc) else ""
-            if debt and tx_type == "debt_payment":
+            extra = f" → {dst_acc['name']}" if dst_acc and tx_type in ("transfer", "debt_payment") else ""
+            if debt and tx_type == "debt_payment" and not dst_acc:
                 extra = f" → {debt['title']}"
             elif goal and tx_type == "goal_deposit":
                 extra = f" → {goal['title']}"
-            lines.append(f"+ {tx_type.replace('_', ' ').title()}: {amount:,.2f} {ccy} ({category}){extra} — {reason}")
+            amt_txt = f"{amount:,.8f}".rstrip("0").rstrip(".") if ccy in COIN_DECIMALS_8 else f"{amount:,.2f}"
+            lines.append(f"+ {tx_type.replace('_', ' ').title()}: {amt_txt} {ccy} ({category}){extra} — {reason}")
 
         elif a.type == "log_habit":
             habit = _match_habit(s, a.habit_name or a.title)
@@ -409,7 +441,7 @@ def apply_capture_actions(
                 undo_ops.append({"op": "restore_balance", "bucket": bucket, "value": prev_val})
                 lines.append(f"◔ Balance: {bucket} → {new_val}h/wk")
 
-    recompute_finance(s)
+    recompute_finance(s, usd_per_unit)
     summary = "\n".join(lines) if lines else "No changes applied."
     return s, {"summary": summary, "undo_ops": undo_ops}
 
@@ -426,15 +458,16 @@ def undo_capture_on_state(
     current_state: dict[str, Any],
     current_version: int,
     entry: dict[str, Any],
+    usd_per_unit: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Exact snapshot restore if version unchanged; otherwise apply inverse undo_ops and recompute balances."""
     if (
         entry.get("prev_state") is not None
         and entry.get("applied_version") == current_version
     ):
-        return recompute_finance(migrate_state(copy.deepcopy(entry["prev_state"])))
+        return recompute_finance(migrate_state(copy.deepcopy(entry["prev_state"]), usd_per_unit), usd_per_unit)
 
-    s = migrate_state(copy.deepcopy(current_state))
+    s = migrate_state(copy.deepcopy(current_state), usd_per_unit)
     meta = entry.get("created_ids") or {}
     ops = meta.get("undo_ops", [])
     for op in reversed(ops):
@@ -462,4 +495,4 @@ def undo_capture_on_state(
                 s["day_ratings"].pop(op["date"], None)
             else:
                 s["day_ratings"][op["date"]] = op["value"]
-    return recompute_finance(s)
+    return recompute_finance(s, usd_per_unit)

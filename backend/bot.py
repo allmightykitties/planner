@@ -11,9 +11,17 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 from backend.ai_capture import CaptureError, apply_capture_actions, parse_capture, undo_capture_on_state
 from backend.config import Settings
-from backend.db import Database, finance_totals, migrate_state
+from backend.db import LIABILITY_TYPES, Database, finance_totals, migrate_state
+from backend.fx import COIN_DECIMALS_8, get_cached_rates_map
 
 logger = logging.getLogger("planner.bot")
+
+
+def _fmt_amt(val: float, ccy: str) -> str:
+    code = str(ccy or "AED").upper()
+    if code in COIN_DECIMALS_8:
+        return f"{val:,.6f}".rstrip("0").rstrip(".") or "0"
+    return f"{val:,.0f}" if abs(val - round(val)) < 0.005 else f"{val:,.2f}"
 
 
 def _goal_pace_line(label: str, current: float, target: float, currency: str, target_date_str: str, today: date) -> str:
@@ -49,7 +57,7 @@ def format_pending_payments(state: dict[str, Any], today: date) -> list[str]:
             if delta <= 14:
                 tag = "OVERDUE" if delta < 0 else ("today" if delta == 0 else f"in {delta}d")
                 amt = float(pp.get("amount") or 0)
-                amt_txt = f" · {amt:,.0f} {ccy}" if amt > 0 else ""
+                amt_txt = f" · {_fmt_amt(amt, ccy)} {ccy}" if amt > 0 else ""
                 items.append((due_d, f"• {acc_name} — {pp.get('label', 'Payment')} ({d_str}, {tag}){amt_txt}"))
     items.sort(key=lambda x: x[0])
     return [line for _, line in items[:10]]
@@ -80,25 +88,42 @@ def format_today_summary(state: dict[str, Any], now_local: datetime) -> str:
     return "\n".join(lines)
 
 
-def format_goals_summary(state: dict[str, Any], now_local: datetime) -> str:
-    s = migrate_state(state)
+def format_goals_summary(
+    state: dict[str, Any],
+    now_local: datetime,
+    usd_per_unit: dict[str, float] | None = None,
+) -> str:
+    s = migrate_state(state, usd_per_unit)
     today = now_local.date()
     ccy = s.get("currency", "AED")
-    totals = finance_totals(s)
+    totals = finance_totals(s, usd_per_unit)
     lines = [
         "2027 Pace & Net Worth",
-        f"Net Worth: {totals['net_worth']:,.0f} {ccy} · Cash: {totals['liquid_cash']:,.0f} {ccy}",
-        f"Total Remaining Debt: {totals['total_debt']:,.0f} {ccy}",
-        f"Total Goal Savings: {totals['total_goal_savings']:,.0f} {ccy}",
+        f"Net Worth: {_fmt_amt(totals['net_worth'], ccy)} {ccy} · Cash: {_fmt_amt(totals['liquid_cash'], ccy)} {ccy}",
     ]
-    debts = s.get("debts", [])
-    if debts:
+    if totals.get("crypto_total", 0) > 0:
+        lines.append(f"Crypto: {_fmt_amt(totals['crypto_total'], ccy)} {ccy}")
+    lines.append(f"Total Remaining Debt: {_fmt_amt(totals['total_debt'], ccy)} {ccy}")
+    lines.append(f"Total Goal Savings: {_fmt_amt(totals['total_goal_savings'], ccy)} {ccy}")
+    liab_accs = [a for a in s.get("accounts", []) if a.get("type") in LIABILITY_TYPES]
+    liab_ids = {a.get("id") for a in liab_accs}
+    standalone_debts = [
+        d for d in s.get("debts", []) if not d.get("linked_account_id") or d.get("linked_account_id") not in liab_ids
+    ]
+    if liab_accs or standalone_debts:
         lines.append("\nDebts:")
-        for d in debts:
+        for a in liab_accs:
+            rem = max(0.0, float(a.get("balance", 0)))
+            ac = a.get("currency", ccy)
+            tot = max(rem, float(a.get("original_amount") or a.get("credit_limit") or rem))
+            paid = max(0.0, tot - rem)
+            lines.append(_goal_pace_line(a.get("name", "Debt"), paid, tot, ac, a.get("target_date") or "2027-06-30", today))
+        for d in standalone_debts:
+            dc = d.get("currency", ccy)
             total = max(0.0, float(d.get("total_amount", 0)))
             rem = max(0.0, float(d.get("remaining_amount", 0)))
             paid = max(0.0, total - rem)
-            lines.append(_goal_pace_line(d.get("title", "Debt"), paid, total, ccy, d.get("target_date", "2027-12-31"), today))
+            lines.append(_goal_pace_line(d.get("title", "Debt"), paid, total, dc, d.get("target_date", "2027-12-31"), today))
     goals = s.get("goals", [])
     if goals:
         lines.append("\nGoals:")
@@ -288,7 +313,9 @@ class PlannerRuntime:
                 deny_log(update)
                 return
             now_local = datetime.now(self.settings.timezone)
-            await update.message.reply_text(format_goals_summary(self.db.get_state()["state"], now_local))
+            await update.message.reply_text(
+                format_goals_summary(self.db.get_state()["state"], now_local, get_cached_rates_map(self.db))
+            )
 
         async def cmd_backup(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             if not self._is_authorized(update):
@@ -335,7 +362,8 @@ class PlannerRuntime:
 
             preview_lines = [f"Magic Capture ({int(plan.confidence * 100)}%): {plan.summary}"]
             for act in plan.actions:
-                amt = f" {act.amount:,.2f} {act.currency or state.get('currency', 'AED')}" if act.amount else ""
+                ac_code = act.currency or state.get("currency", "AED")
+                amt = f" {_fmt_amt(act.amount, ac_code)} {ac_code}" if act.amount else ""
                 meta_bits = [b for b in [act.category, act.account_name, f"→ {act.to_account_name}" if act.to_account_name else ""] if b]
                 meta_txt = f" ({', '.join(meta_bits)})" if meta_bits else ""
                 when = f" [{act.date or ''} {act.time or ''}]".rstrip()
@@ -383,7 +411,8 @@ class PlannerRuntime:
                 now_local = datetime.now(self.settings.timezone)
                 actions = entry["plan"].get("actions", [])
                 try:
-                    res, meta = self.db.mutate_state(lambda s, _v: apply_capture_actions(s, actions, now_local))
+                    rates = get_cached_rates_map(self.db)
+                    res, meta = self.db.mutate_state(lambda s, _v: apply_capture_actions(s, actions, now_local, rates))
                 except Exception:
                     self.db.mark_capture_status(cap_id, "pending", expected_status="applying")
                     raise
@@ -415,8 +444,9 @@ class PlannerRuntime:
         logger.info("Telegram bot polling started (locked to user ID %s).", self.settings.telegram_allowed_user_id)
 
     def _undo_entry(self, entry: dict[str, Any]) -> dict[str, Any]:
+        rates = get_cached_rates_map(self.db)
         res, _ = self.db.mutate_state(
-            lambda s, ver: (undo_capture_on_state(s, ver, entry), None)
+            lambda s, ver: (undo_capture_on_state(s, ver, entry, rates), None)
         )
         self.db.mark_capture_status(entry["id"], "undone")
         self.db.log_audit("owner", "capture_undo", entry["id"])

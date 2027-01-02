@@ -366,12 +366,12 @@
         <button type="button" data-txtype="goal_deposit" class="tx-type-btn">Goal</button>
       </div>
       <div class="form-2">
-        <div class="field"><label for="tx-amount">Amount</label><input id="tx-amount" class="input tabular" type="number" step="0.01" min="0.01" required placeholder="0.00" style="font-size:16px;font-weight:700;" /></div>
+        <div class="field"><label for="tx-amount">Amount</label><input id="tx-amount" class="input tabular" type="number" step="any" min="0.00000001" required placeholder="0.00" style="font-size:16px;font-weight:700;" /></div>
         <div class="field"><label for="tx-date">Date</label><input id="tx-date" class="input" type="date" required /></div>
         <div class="field"><label id="tx-from-label" for="tx-account">Account</label><select id="tx-account" class="select"></select></div>
-        <div class="field hidden" id="tx-to-wrap"><label for="tx-to-account">To Account</label><select id="tx-to-account" class="select"></select></div>
+        <div class="field hidden" id="tx-to-wrap"><label id="tx-to-label" for="tx-to-account">To Account</label><select id="tx-to-account" class="select"></select></div>
         <div class="field"><label for="tx-category">Category</label><select id="tx-category" class="select"></select></div>
-        <div class="field"><label for="tx-ccy">Currency</label><select id="tx-ccy" class="select"><option>AED</option><option>EUR</option><option>USD</option><option>GBP</option><option>INR</option></select></div>
+        <div class="field"><label for="tx-ccy">Currency</label><select id="tx-ccy" class="select"><optgroup label="Fiat"><option>AED</option><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option></optgroup><optgroup label="Crypto"><option>USDT</option><option>USDC</option><option>BTC</option><option>ETH</option><option>SOL</option></optgroup></select></div>
       </div>
       <div class="field"><label for="tx-reason">Why / Reason (what was this for?)</label><input id="tx-reason" class="input" type="text" maxlength="200" required placeholder="e.g., Client logo invoice, Dinner with friends..." /></div>
       <div class="field hidden" id="tx-link-wrap"><label id="tx-link-label" for="tx-link">Link to Debt / Goal</label><select id="tx-link" class="select"></select></div>
@@ -389,12 +389,21 @@
       <input type="hidden" id="acc-id" />
       <div class="field"><label for="acc-name">Account Name</label><input id="acc-name" class="input" required maxlength="60" placeholder="e.g., ADCB Checking, Botim BNPL, Germany Vault" /></div>
       <div class="form-2">
-        <div class="field"><label for="acc-type">Type</label><select id="acc-type" class="select"><option value="checking">Checking Bank</option><option value="cash">Cash Wallet</option><option value="savings">Savings / Vault</option><option value="investment">Investment</option><option value="credit">Credit Card (owed)</option><option value="loan">Loan / BNPL (owed)</option></select></div>
-        <div class="field"><label for="acc-inst">Institution</label><input id="acc-inst" class="input" maxlength="60" placeholder="Optional" /></div>
-        <div class="field"><label for="acc-balance">Current Balance</label><input id="acc-balance" class="input tabular" type="number" step="0.01" required value="0" /></div>
-        <div class="field"><label for="acc-ccy">Currency</label><select id="acc-ccy" class="select"><option>AED</option><option>EUR</option><option>USD</option><option>GBP</option><option>INR</option></select></div>
-        <div class="field"><label for="acc-limit">Credit Limit</label><input id="acc-limit" class="input tabular" type="number" step="0.01" min="0" placeholder="Optional" /></div>
+        <div class="field"><label for="acc-type">Type</label><select id="acc-type" class="select"><option value="checking">Checking Bank</option><option value="cash">Cash Wallet</option><option value="savings">Savings / Vault</option><option value="investment">Investment</option><option value="crypto">Crypto Wallet</option><option value="credit">Credit Card (owed)</option><option value="loan">Loan / BNPL (owed)</option></select></div>
+        <div class="field"><label id="acc-inst-label" for="acc-inst">Institution</label><input id="acc-inst" class="input" maxlength="60" placeholder="Optional" /></div>
+        <div class="field"><label for="acc-balance">Current Balance</label><input id="acc-balance" class="input tabular" type="number" step="any" required value="0" /></div>
+        <div class="field"><label for="acc-ccy">Currency</label><select id="acc-ccy" class="select"><optgroup label="Fiat"><option>AED</option><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option></optgroup><optgroup label="Crypto"><option>USDT</option><option>USDC</option><option>BTC</option><option>ETH</option><option>SOL</option></optgroup></select></div>
+        <div class="field" id="acc-limit-wrap"><label for="acc-limit">Credit Limit</label><input id="acc-limit" class="input tabular" type="number" step="any" min="0" placeholder="Optional" /></div>
         <div class="field"><label for="acc-due-date">Next Due Date (optional)</label><input id="acc-due-date" class="input" type="date" /></div>
+      </div>
+      <div id="acc-debt-meta" class="hidden" style="margin-top:12px;border:1px solid rgba(245,158,11,0.28);border-radius:12px;padding:10px 12px;background:rgba(245,158,11,0.06);">
+        <div style="font-size:11.5px;font-weight:700;color:#fcd34d;margin-bottom:8px;">Debt Payoff Metadata (shown in Goals)</div>
+        <div class="form-2">
+          <div class="field"><label for="acc-orig">Original Total (optional)</label><input id="acc-orig" class="input tabular" type="number" step="any" min="0" placeholder="Starting owed amount" /></div>
+          <div class="field"><label for="acc-target-date">Target Payoff Date</label><input id="acc-target-date" class="input" type="date" /></div>
+          <div class="field"><label for="acc-apr">APR % (optional)</label><input id="acc-apr" class="input tabular" type="number" step="0.1" min="0" placeholder="0" /></div>
+          <div class="field"><label for="acc-min-pay">Min Monthly Payment</label><input id="acc-min-pay" class="input tabular" type="number" step="any" min="0" placeholder="0" /></div>
+        </div>
       </div>
       <details style="margin-top:12px;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:8px 12px;background:rgba(0,0,0,0.22);">
         <summary style="font-size:11.5px;color:var(--muted);cursor:pointer;font-weight:600;">Default Due Day (1–31, optional)</summary>
@@ -422,12 +431,12 @@
       <input type="hidden" id="debt-id" />
       <div class="field"><label for="debt-title">Debt Title</label><input id="debt-title" class="input" required maxlength="80" placeholder="e.g., Personal Loan" /></div>
       <div class="form-2">
-        <div class="field"><label for="debt-total">Original Total</label><input id="debt-total" class="input tabular" type="number" min="1" step="0.01" required /></div>
-        <div class="field"><label for="debt-rem">Remaining Balance</label><input id="debt-rem" class="input tabular" type="number" min="0" step="0.01" required /></div>
+        <div class="field"><label for="debt-total">Original Total</label><input id="debt-total" class="input tabular" type="number" min="0.00000001" step="any" required /></div>
+        <div class="field"><label for="debt-rem">Remaining Balance</label><input id="debt-rem" class="input tabular" type="number" min="0" step="any" required /></div>
       </div>
       <div class="form-3">
         <div class="field"><label for="debt-due">Due Day</label><input id="debt-due" class="input tabular" type="number" min="1" max="31" placeholder="15" /></div>
-        <div class="field"><label for="debt-min">Min Pay</label><input id="debt-min" class="input tabular" type="number" min="0" step="0.01" value="0" /></div>
+        <div class="field"><label for="debt-min">Min Pay</label><input id="debt-min" class="input tabular" type="number" min="0" step="any" value="0" /></div>
         <div class="field"><label for="debt-apr">APR %</label><input id="debt-apr" class="input tabular" type="number" min="0" step="0.1" value="0" /></div>
       </div>
       <div class="form-2">
@@ -450,9 +459,9 @@
       <div class="form-2">
         <div class="field"><label for="goal-pillar">Pillar</label><select id="goal-pillar" class="select"><option>Germany Fund</option><option>Income</option><option>Debt Payoff</option><option>German / Docs</option><option>Health</option><option>Life / Fun</option></select></div>
         <div class="field"><label for="goal-date">Target Date</label><input id="goal-date" class="input" type="date" required /></div>
-        <div class="field"><label for="goal-target">Target Amount</label><input id="goal-target" class="input tabular" type="number" min="1" step="0.01" required /></div>
-        <div class="field"><label for="goal-current">Saved / Done So Far</label><input id="goal-current" class="input tabular" type="number" min="0" step="0.01" required value="0" /></div>
-        <div class="field"><label for="goal-ccy">Currency</label><select id="goal-ccy" class="select"><option>AED</option><option>EUR</option><option>USD</option><option>GBP</option><option>INR</option></select></div>
+        <div class="field"><label for="goal-target">Target Amount</label><input id="goal-target" class="input tabular" type="number" min="0.00000001" step="any" required /></div>
+        <div class="field"><label for="goal-current">Saved / Done So Far</label><input id="goal-current" class="input tabular" type="number" min="0" step="any" required value="0" /></div>
+        <div class="field"><label for="goal-ccy">Currency</label><select id="goal-ccy" class="select"><optgroup label="Fiat"><option>AED</option><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option></optgroup><optgroup label="Crypto"><option>USDT</option><option>USDC</option><option>BTC</option><option>ETH</option><option>SOL</option></optgroup></select></div>
         <div class="field"><label for="goal-acc">Linked Account</label><select id="goal-acc" class="select"></select></div>
       </div>
       <div class="row-between" style="margin-top:16px;">
@@ -470,7 +479,7 @@
       <div class="field"><label for="rec-title">Title</label><input id="rec-title" class="input" required maxlength="80" placeholder="e.g., Rent, Internet, Salary" /></div>
       <div class="form-2">
         <div class="field"><label for="rec-type">Type</label><select id="rec-type" class="select"><option value="expense">Bill / Expense</option><option value="income">Expected Income</option><option value="debt_payment">Debt Payment</option><option value="goal_deposit">Goal Deposit</option></select></div>
-        <div class="field"><label for="rec-amount">Amount</label><input id="rec-amount" class="input tabular" type="number" step="0.01" min="0.01" required /></div>
+        <div class="field"><label for="rec-amount">Amount</label><input id="rec-amount" class="input tabular" type="number" step="any" min="0.00000001" required /></div>
         <div class="field"><label for="rec-acc">Account</label><select id="rec-acc" class="select"></select></div>
         <div class="field"><label for="rec-cat">Category</label><select id="rec-cat" class="select"></select></div>
         <div class="field"><label for="rec-freq">Frequency</label><select id="rec-freq" class="select"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="yearly">Yearly</option></select></div>
@@ -548,13 +557,21 @@
       };
       const CAT_TO_PILLAR = { deep: "Germany Fund", admin: "German / Docs", health: "Health", money: "Debt Payoff", life: "Life / Fun", rest: "Life / Fun" };
       const LIABILITY_TYPES = new Set(["credit", "loan"]);
+      const FIAT_CCYS = ["AED", "INR", "USD", "EUR", "GBP"];
+      const CRYPTO_CCYS = ["USDT", "USDC", "BTC", "ETH", "SOL"];
+      const COIN_8 = new Set(["BTC", "ETH", "SOL"]);
       const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
       const WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
       const WEEKDAYS_MON = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-      const CCY_SYM = { AED: "AED ", EUR: "€", USD: "$", GBP: "£", INR: "₹" };
+      const CCY_SYM = { AED: "AED ", EUR: "€", USD: "$", GBP: "£", INR: "₹", USDT: "USDT ", USDC: "USDC ", BTC: "₿", ETH: "Ξ", SOL: "SOL " };
       const DEFAULT_COLORS = ["#8b5cf6","#10b981","#f59e0b","#f43f5e","#38bdf8","#fb923c"];
 
       let meta = { timezone: "Asia/Dubai", features: {}, totp_required: false };
+      let fxRates = {
+        usd_per_unit: { USD: 1, AED: 1 / 3.6725, EUR: 1.08, GBP: 1.27, INR: 1 / 84.5, USDT: 1, USDC: 1, BTC: 95000, ETH: 3300, SOL: 200 },
+        source: "fallback",
+        updated_at: "",
+      };
       let csrfToken = "", state = null, lastSyncedState = null, version = 1, captures = [];
       let activeTab = "today", selectedDate = "", editingYearKey = null, currentTxType = "expense";
       let saveTimer = null, savingInFlight = false, saveDirty = false, activeSavePromise = null;
@@ -566,6 +583,16 @@
       const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
       const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
       const rnd2 = (v) => Math.round(num(v) * 100) / 100;
+      const isCoin8 = (c) => COIN_8.has(String(c || "").toUpperCase());
+      const roundCcy = (v, ccy) => { const p = isCoin8(ccy) ? 1e8 : 100; return Math.round(num(v) * p) / p; };
+      const convertAmt = (amt, fromCcy, toCcy, rates = fxRates.usd_per_unit) => {
+        const f = String(fromCcy || state?.currency || "AED").toUpperCase();
+        const t = String(toCcy || state?.currency || "AED").toUpperCase();
+        const v = num(amt);
+        if (f === t || v === 0) return v;
+        const rf = num(rates?.[f]), rt = num(rates?.[t]);
+        return (rf > 0 && rt > 0) ? (v * rf) / rt : v;
+      };
 
       function nowTz() {
         try {
@@ -583,7 +610,22 @@
       const daysBetween = (a, b) => Math.max(0, Math.round((new Date(b+"T12:00:00Z") - new Date(a+"T12:00:00Z")) / 86400000));
       const dayOfYear = (iso) => { const y = Number(iso.slice(0,4)); return Math.max(1, Math.min(366, Math.floor((new Date(iso+"T12:00:00Z") - new Date(Date.UTC(y,0,1,12))) / 86400000) + 1)); };
       const fmtDateShort = (iso) => { const d = new Date((iso||"2027-12-31")+"T12:00:00Z"); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`; };
-      const fmtMoney = (n, ccy) => { const c = (ccy||state?.currency||"AED").toUpperCase(); return (CCY_SYM[c]||c+" ") + Math.round(num(n)).toLocaleString("en-US"); };
+      const fmtMoney = (n, ccy) => {
+        const c = String(ccy || state?.currency || "AED").toUpperCase();
+        const v = num(n);
+        const sym = CCY_SYM[c] || c + " ";
+        if (isCoin8(c)) {
+          const abs = Math.abs(v);
+          const s = abs === 0 ? "0" : abs.toFixed(abs < 0.01 ? 6 : 4).replace(/\.?0+$/, "");
+          return `${v < 0 ? "-" : ""}${sym}${s}`;
+        }
+        const hasCents = Math.abs(v - Math.round(v)) >= 0.005;
+        const formatted = v.toLocaleString("en-US", {
+          minimumFractionDigits: hasCents ? 2 : 0,
+          maximumFractionDigits: hasCents ? 2 : 0,
+        });
+        return sym + formatted;
+      };
       const newId = (p) => { const b = new Uint8Array(4); crypto.getRandomValues(b); return `${p}-${Array.from(b,(x)=>x.toString(16).padStart(2,"0")).join("")}`; };
       const taskPillar = (t) => (t.pillar && PILLARS[t.pillar]) ? t.pillar : (CAT_TO_PILLAR[t.category] || "Life / Fun");
       const accById = (id) => (state?.accounts || []).find((a) => a.id === id);
@@ -591,57 +633,117 @@
       const debtById = (id) => (state?.debts || []).find((d) => d.id === id);
       const addFreq = (iso, f) => { const d = new Date(iso+"T12:00:00Z"); if (f==="weekly") d.setUTCDate(d.getUTCDate()+7); else if (f==="yearly") d.setUTCFullYear(d.getUTCFullYear()+1); else d.setUTCMonth(d.getUTCMonth()+1); return d.toISOString().slice(0,10); };
 
-      // Deterministic recomputation mirroring backend/db.py
-      function recomputeFinance(target = state) {
+      // Deterministic FX-aware recomputation mirroring backend/db.py
+      function recomputeFinance(target = state, rates = fxRates.usd_per_unit) {
         if (!target) return target;
+        const base = String(target.currency || "AED").toUpperCase();
         const am = Object.fromEntries((target.accounts||[]).map((a)=>[a.id,a]));
         const gm = Object.fromEntries((target.goals||[]).map((g)=>[g.id,g]));
         const dm = Object.fromEntries((target.debts||[]).map((d)=>[d.id,d]));
-        Object.values(am).forEach((a)=>{ a.balance = rnd2(a.opening_balance); });
-        Object.values(gm).forEach((g)=>{ g.current_amount = Math.max(0, rnd2(g.opening_amount)); });
-        Object.values(dm).forEach((d)=>{ d.remaining_amount = Math.max(0, rnd2(d.opening_remaining ?? d.total_amount)); });
-        const out = (id, v) => { const a = am[id]; if (a) a.balance = rnd2(a.balance + (LIABILITY_TYPES.has(a.type)?v:-v)); };
-        const inc = (id, v) => { const a = am[id]; if (a) a.balance = rnd2(a.balance + (LIABILITY_TYPES.has(a.type)?-v:v)); };
+        Object.values(am).forEach((a)=>{ a.balance = roundCcy(a.opening_balance, a.currency || base); });
+        Object.values(gm).forEach((g)=>{ g.current_amount = Math.max(0, roundCcy(g.opening_amount, g.currency || base)); });
+        Object.values(dm).forEach((d)=>{ d.remaining_amount = Math.max(0, roundCcy(d.opening_remaining ?? d.total_amount, d.currency || base)); });
+        const out = (id, v, txCcy) => {
+          const a = am[id]; if (!a) return;
+          const ac = a.currency || base, d = convertAmt(v, txCcy, ac, rates);
+          a.balance = roundCcy(a.balance + (LIABILITY_TYPES.has(a.type) ? d : -d), ac);
+        };
+        const inc = (id, v, txCcy) => {
+          const a = am[id]; if (!a) return;
+          const ac = a.currency || base, d = convertAmt(v, txCcy, ac, rates);
+          a.balance = roundCcy(a.balance + (LIABILITY_TYPES.has(a.type) ? -d : d), ac);
+        };
         for (const tx of target.transactions || []) {
-          const v = Math.max(0, rnd2(tx.amount)); if (!v) continue;
+          const tc = String(tx.currency || base).toUpperCase();
+          const v = Math.max(0, roundCcy(tx.amount, tc)); if (!v) continue;
           const t = tx.type === "savings" ? "goal_deposit" : tx.type;
           const g = gm[tx.goal_id], d = dm[tx.debt_id], baked = !!tx._legacy_baked;
-          if (t === "income") { inc(tx.account_id, v); if (!baked && g) g.current_amount = rnd2(g.current_amount + v); }
-          else if (t === "expense") out(tx.account_id, v);
-          else if (t === "transfer") { if (tx.account_id && tx.to_account_id && tx.account_id !== tx.to_account_id) { out(tx.account_id, v); inc(tx.to_account_id, v); } }
+          if (t === "income") {
+            inc(tx.account_id, v, tc);
+            if (!baked && g) { const gc = g.currency || base; g.current_amount = roundCcy(g.current_amount + convertAmt(v, tc, gc, rates), gc); }
+          } else if (t === "expense") out(tx.account_id, v, tc);
+          else if (t === "transfer") { if (tx.account_id && tx.to_account_id && tx.account_id !== tx.to_account_id) { out(tx.account_id, v, tc); inc(tx.to_account_id, v, tc); } }
           else if (t === "debt_payment") {
-            if (tx.account_id) out(tx.account_id, v);
-            if (tx.to_account_id && tx.to_account_id !== tx.account_id) inc(tx.to_account_id, v);
-            else if (d?.linked_account_id && d.linked_account_id !== tx.account_id) inc(d.linked_account_id, v);
-            if (!baked && d) d.remaining_amount = Math.max(0, rnd2(d.remaining_amount - v));
+            if (tx.account_id) out(tx.account_id, v, tc);
+            if (tx.to_account_id && tx.to_account_id !== tx.account_id) inc(tx.to_account_id, v, tc);
+            else if (d?.linked_account_id && d.linked_account_id !== tx.account_id) inc(d.linked_account_id, v, tc);
+            if (!baked && d) { const dc = d.currency || base; d.remaining_amount = Math.max(0, roundCcy(d.remaining_amount - convertAmt(v, tc, dc, rates), dc)); }
           } else if (t === "goal_deposit") {
             const dst = tx.to_account_id || g?.linked_account_id || null;
-            if (tx.account_id && dst && tx.account_id !== dst) { out(tx.account_id, v); inc(dst, v); }
-            else if (tx.account_id && !dst) out(tx.account_id, v);
-            else if (!tx.account_id && dst) inc(dst, v);
-            if (!baked && g) g.current_amount = rnd2(g.current_amount + v);
+            if (tx.account_id && dst && tx.account_id !== dst) { out(tx.account_id, v, tc); inc(dst, v, tc); }
+            else if (tx.account_id && !dst) out(tx.account_id, v, tc);
+            else if (!tx.account_id && dst) inc(dst, v, tc);
+            if (!baked && g) { const gc = g.currency || base; g.current_amount = roundCcy(g.current_amount + convertAmt(v, tc, gc, rates), gc); }
           }
         }
         return target;
       }
 
-      function computeTotals() {
-        const linked = new Set((state.debts||[]).map((d)=>d.linked_account_id).filter(Boolean));
-        let availCash = 0, vaults = 0, assets = 0, accDebt = 0;
-        for (const a of state.accounts || []) {
-          const b = num(a.balance);
-          if (LIABILITY_TYPES.has(a.type)) { if (!linked.has(a.id)) accDebt += Math.max(0, b); }
-          else {
-            if (a.include_in_net_worth !== false) assets += b;
-            if (["checking","cash"].includes(a.type)) availCash += b;
-            else if (["savings","investment"].includes(a.type)) vaults += b;
-          }
+      // Single source of truth for Active Debts: all credit/loan accounts + unlinked standalone debts.
+      function getUnifiedDebts(target = state) {
+        const base = String(target?.currency || "AED").toUpperCase();
+        const accounts = target?.accounts || [];
+        const debts = target?.debts || [];
+        const liabAccs = accounts.filter((a) => LIABILITY_TYPES.has(a.type));
+        const liabIds = new Set(liabAccs.map((a) => a.id));
+        const byAcc = new Map();
+        for (const d of debts) if (d.linked_account_id && liabIds.has(d.linked_account_id)) byAcc.set(d.linked_account_id, d);
+
+        const out = liabAccs.map((a) => {
+          const metaDebt = byAcc.get(a.id);
+          const rem = Math.max(0, num(a.balance));
+          const orig = Math.max(rem, num(a.original_amount ?? a.credit_limit ?? metaDebt?.total_amount ?? rem));
+          const unpaid = (a.pending_payments || []).filter((p) => p.status !== "paid").sort((x, y) => (x.due_date || "9999-99-99").localeCompare(y.due_date || "9999-99-99"));
+          return {
+            source: "account", id: a.id, linked_debt_id: metaDebt?.id || null,
+            title: a.name, subtitle: a.institution || (a.type === "credit" ? "Credit Card" : "Loan / BNPL"),
+            currency: String(a.currency || base).toUpperCase(),
+            remaining: rem, total: orig,
+            target_date: a.target_date || metaDebt?.target_date || "2027-06-30",
+            apr: num(a.apr ?? metaDebt?.apr),
+            min_payment: num(a.min_payment ?? metaDebt?.min_payment),
+            due_day: a.due_day ?? metaDebt?.due_day ?? null,
+            due_date: unpaid[0]?.due_date || a.due_date || "",
+            pending_count: unpaid.length,
+          };
+        });
+        for (const d of debts) {
+          if (d.linked_account_id && liabIds.has(d.linked_account_id)) continue;
+          const rem = Math.max(0, num(d.remaining_amount));
+          out.push({
+            source: "debt", id: d.id, linked_debt_id: d.id,
+            title: d.title, subtitle: "Standalone debt",
+            currency: String(d.currency || base).toUpperCase(),
+            remaining: rem, total: Math.max(rem, num(d.total_amount)),
+            target_date: d.target_date || "2027-06-30",
+            apr: num(d.apr), min_payment: num(d.min_payment),
+            due_day: d.due_day ?? null, due_date: "", pending_count: 0,
+          });
         }
-        const totalDebt = (state.debts||[]).reduce((s,d)=>s+Math.max(0,num(d.remaining_amount)),0) + accDebt;
-        const totalDebtOrig = (state.debts||[]).reduce((s,d)=>s+Math.max(0,num(d.total_amount)),0) + accDebt;
-        const totalGoalSaved = (state.goals||[]).filter((g)=>g.pillar!=="Income").reduce((s,g)=>s+Math.max(0,num(g.current_amount)),0);
-        const totalGoalTarget = (state.goals||[]).filter((g)=>g.pillar!=="Income").reduce((s,g)=>s+Math.max(0,num(g.target_amount)),0);
-        return { availCash: rnd2(availCash), vaults: rnd2(vaults), assets: rnd2(assets), totalDebt: rnd2(totalDebt), totalDebtOrig: rnd2(totalDebtOrig), netWorth: rnd2(assets - totalDebt), totalGoalSaved: rnd2(totalGoalSaved), totalGoalTarget: rnd2(totalGoalTarget) };
+        return out;
+      }
+
+      function computeTotals(target = state, rates = fxRates.usd_per_unit) {
+        const base = String(target.currency || "AED").toUpperCase();
+        const unified = getUnifiedDebts(target);
+        let availCash = 0, vaults = 0, cryptoTotal = 0, assets = 0;
+        for (const a of target.accounts || []) {
+          if (LIABILITY_TYPES.has(a.type)) continue;
+          const b = convertAmt(num(a.balance), a.currency || base, base, rates);
+          if (a.include_in_net_worth !== false) assets += b;
+          if (["checking","cash"].includes(a.type)) availCash += b;
+          else if (["savings","investment"].includes(a.type)) vaults += b;
+          else if (a.type === "crypto") cryptoTotal += b;
+        }
+        const totalDebt = unified.reduce((s, d) => s + Math.max(0, convertAmt(d.remaining, d.currency, base, rates)), 0);
+        const totalDebtOrig = unified.reduce((s, d) => s + Math.max(0, convertAmt(d.total, d.currency, base, rates)), 0);
+        const totalGoalSaved = (target.goals||[]).filter((g)=>g.pillar!=="Income").reduce((s,g)=>s+Math.max(0,convertAmt(num(g.current_amount), g.currency||base, base, rates)),0);
+        const totalGoalTarget = (target.goals||[]).filter((g)=>g.pillar!=="Income").reduce((s,g)=>s+Math.max(0,convertAmt(num(g.target_amount), g.currency||base, base, rates)),0);
+        return {
+          availCash: roundCcy(availCash, base), vaults: roundCcy(vaults, base), cryptoTotal: roundCcy(cryptoTotal, base),
+          assets: roundCcy(assets, base), totalDebt: roundCcy(totalDebt, base), totalDebtOrig: roundCcy(totalDebtOrig, base),
+          netWorth: roundCcy(assets - totalDebt, base), totalGoalSaved: roundCcy(totalGoalSaved, base), totalGoalTarget: roundCcy(totalGoalTarget, base),
+        };
       }
 
       function ensureExt() {
@@ -702,11 +804,25 @@
         if (!selectedDate) selectedDate = todayIso();
         render(); clearInterval(orbTimer); orbTimer = setInterval(updateLiveOrb, 30000);
       }
+      async function fetchRates(force = false) {
+        try {
+          const data = await api(force ? "/api/rates?refresh=1" : "/api/rates");
+          if (data?.usd_per_unit) {
+            fxRates = data;
+            if (state) { recomputeFinance(); render(); }
+            if (force) showToast(data.source === "live" ? "Live FX & crypto rates updated" : `Rates (${data.source})`);
+          }
+        } catch (err) {
+          if (force) showToast("Rate refresh failed — using cached rates");
+        }
+      }
       async function bootstrap() {
         try {
           const me = await api("/api/auth/me"); meta = me;
           if (!me.authenticated) return showLogin();
-          csrfToken = me.csrf_token || ""; await loadState(); showApp();
+          csrfToken = me.csrf_token || "";
+          await Promise.all([loadState(), fetchRates(false)]);
+          showApp();
         } catch (err) { showLogin(err.message); }
       }
       function cancelPendingSave() {
@@ -930,10 +1046,17 @@
         document.querySelectorAll(".tx-type-btn").forEach((b) => b.classList.toggle("active", b.dataset.txtype === currentTxType));
         $("tx-to-wrap").classList.toggle("hidden", !["transfer","goal_deposit","debt_payment"].includes(currentTxType));
         $("tx-from-label").textContent = currentTxType === "income" ? "Deposit To Account" : "From Account";
+        if ($("tx-to-label")) $("tx-to-label").textContent = currentTxType === "debt_payment" ? "Pay To Debt / Card" : "To Account";
         const lw = $("tx-link-wrap"), ls = $("tx-link");
         if (currentTxType === "debt_payment") {
-          lw.classList.remove("hidden"); $("tx-link-label").textContent = "Link to Debt";
-          ls.innerHTML = `<option value="">None</option>` + (state.debts||[]).map((d)=>`<option value="${esc(d.id)}">${esc(d.title)}</option>`).join("");
+          const liabIds = new Set((state.accounts||[]).filter((a)=>LIABILITY_TYPES.has(a.type)).map((a)=>a.id));
+          const standalone = (state.debts||[]).filter((d)=>!d.linked_account_id || !liabIds.has(d.linked_account_id));
+          if (standalone.length) {
+            lw.classList.remove("hidden"); $("tx-link-label").textContent = "Standalone Debt (optional)";
+            ls.innerHTML = `<option value="">None (use Pay To Account)</option>` + standalone.map((d)=>`<option value="${esc(d.id)}">${esc(d.title)}</option>`).join("");
+          } else {
+            lw.classList.add("hidden"); ls.innerHTML = `<option value="">None</option>`;
+          }
         } else if (currentTxType === "goal_deposit" || currentTxType === "income") {
           lw.classList.remove("hidden"); $("tx-link-label").textContent = "Link to Goal (optional)";
           ls.innerHTML = `<option value="">None</option>` + (state.goals||[]).map((g)=>`<option value="${esc(g.id)}">${esc(g.title)}</option>`).join("");
@@ -950,8 +1073,10 @@
         syncTxUI();
         $("tx-amount").value = ex ? ex.amount : (opts.amount || "");
         $("tx-date").value = ex?.date || opts.date || selectedDate || todayIso();
-        $("tx-ccy").value = ex?.currency || state.currency || "AED";
-        $("tx-account").value = ex?.account_id || opts.account_id || state.accounts?.[0]?.id || "";
+        const chosenAccId = ex?.account_id || opts.account_id || state.accounts?.[0]?.id || "";
+        const chosenAcc = accById(chosenAccId);
+        $("tx-ccy").value = ex?.currency || opts.currency || chosenAcc?.currency || state.currency || "AED";
+        $("tx-account").value = chosenAccId;
         $("tx-to-account").value = ex?.to_account_id || opts.to_account_id || "";
         const cat = ex?.category || opts.category || (currentTxType==="debt_payment"?"Debt Payment":currentTxType==="goal_deposit"?"Savings":currentTxType==="transfer"?"Transfer":currentTxType==="income"?"Client Work":"Food");
         if (cat && !state.categories.includes(cat)) $("tx-category").insertAdjacentHTML("beforeend", `<option>${esc(cat)}</option>`);
@@ -963,15 +1088,20 @@
       }
       $("tx-form").addEventListener("submit", (e) => {
         e.preventDefault();
-        const id = $("tx-id").value, amount = rnd2($("tx-amount").value), reason = $("tx-reason").value.trim();
+        const ccy = $("tx-ccy").value;
+        const id = $("tx-id").value, amount = roundCcy($("tx-amount").value, ccy), reason = $("tx-reason").value.trim();
         if (!(amount > 0) || !reason) return;
         const link = $("tx-link").value;
+        const toAcc = ["transfer","goal_deposit","debt_payment"].includes(currentTxType) ? ($("tx-to-account").value || null) : null;
+        const linkedDebtId = currentTxType === "debt_payment"
+          ? (link || (toAcc ? (state.debts||[]).find((d)=>d.linked_account_id===toAcc)?.id : null) || null)
+          : null;
         const rec = {
           id: id || newId("tx"), date: $("tx-date").value || todayIso(), type: currentTxType, amount,
-          currency: $("tx-ccy").value, account_id: $("tx-account").value || null,
-          to_account_id: ["transfer","goal_deposit","debt_payment"].includes(currentTxType) ? ($("tx-to-account").value || null) : null,
+          currency: ccy, account_id: $("tx-account").value || null,
+          to_account_id: toAcc,
           category: $("tx-category").value || "Other", reason, note: reason,
-          debt_id: currentTxType === "debt_payment" ? (link || null) : null,
+          debt_id: linkedDebtId,
           goal_id: ["goal_deposit","income"].includes(currentTxType) ? (link || null) : null, tags: [],
         };
         if (id) { const i = state.transactions.findIndex((x)=>x.id===id); if (i>=0) state.transactions[i] = rec; }
@@ -1021,34 +1151,56 @@
         renderPendingPaymentsDraft();
       });
 
-      function openAccountModal(id = "") {
+      function syncAccModalUI() {
+        const t = $("acc-type").value;
+        const isCrypto = t === "crypto", isLiab = LIABILITY_TYPES.has(t);
+        $("acc-inst-label").textContent = isCrypto ? "Wallet / Network" : "Institution";
+        $("acc-inst").placeholder = isCrypto ? "e.g., Phantom, MetaMask, Binance, Ledger" : "Optional";
+        $("acc-limit-wrap").classList.toggle("hidden", isCrypto);
+        $("acc-debt-meta").classList.toggle("hidden", !isLiab);
+      }
+      $("acc-type").addEventListener("change", syncAccModalUI);
+
+      function openAccountModal(id = "", defaultType = "checking") {
         const a = id ? accById(id) : null;
-        $("acc-modal-title").textContent = a ? "Edit Account" : "Add Account";
+        $("acc-modal-title").textContent = a ? "Edit Account" : (LIABILITY_TYPES.has(defaultType) ? "Add Debt Account" : "Add Account");
         $("acc-id").value = a?.id || ""; $("acc-name").value = a?.name || "";
-        $("acc-type").value = a?.type || "checking"; $("acc-inst").value = a?.institution || "";
+        $("acc-type").value = a?.type || defaultType; $("acc-inst").value = a?.institution || "";
         $("acc-balance").value = a ? a.balance : 0; $("acc-ccy").value = a?.currency || state.currency || "AED";
         $("acc-limit").value = a?.credit_limit ?? "";
         $("acc-due").value = a?.due_day ?? "";
         $("acc-due-date").value = a?.due_date || "";
+        $("acc-orig").value = a?.original_amount ?? "";
+        $("acc-target-date").value = a?.target_date || "";
+        $("acc-apr").value = a?.apr ?? "";
+        $("acc-min-pay").value = a?.min_payment ?? "";
         draftPendingPayments = Array.isArray(a?.pending_payments) ? a.pending_payments.map((p) => ({ ...p })) : [];
         renderPendingPaymentsDraft();
+        syncAccModalUI();
         $("acc-nw").checked = a ? a.include_in_net_worth !== false : true;
         $("acc-del-btn").classList.toggle("hidden", !a);
         openModal("account-modal");
       }
       $("account-form").addEventListener("submit", (e) => {
-        e.preventDefault(); const id = $("acc-id").value, bal = rnd2($("acc-balance").value);
+        e.preventDefault();
+        const id = $("acc-id").value, ccy = $("acc-ccy").value;
+        const bal = roundCcy($("acc-balance").value, ccy);
         const acc = id ? accById(id) : { id: newId("acc"), opening_balance: 0, balance: 0 };
-        const txDelta = id ? rnd2(num(acc.balance) - num(acc.opening_balance)) : 0;
+        const txDelta = id ? roundCcy(num(acc.balance) - num(acc.opening_balance), acc.currency || ccy) : 0;
         const cleanPP = draftPendingPayments
           .filter((p) => (p.label || "").trim() || num(p.amount) > 0 || p.due_date)
-          .map((p) => ({ id: p.id || newId("pp"), label: (p.label || "Payment").trim().slice(0, 80), amount: Math.max(0, rnd2(p.amount)), due_date: (p.due_date || "").slice(0, 10), status: p.status === "paid" ? "paid" : "pending" }));
+          .map((p) => ({ id: p.id || newId("pp"), label: (p.label || "Payment").trim().slice(0, 80), amount: Math.max(0, roundCcy(p.amount, ccy)), due_date: (p.due_date || "").slice(0, 10), status: p.status === "paid" ? "paid" : "pending" }));
+        const type = $("acc-type").value;
         Object.assign(acc, {
-          name: $("acc-name").value.trim(), type: $("acc-type").value, institution: $("acc-inst").value.trim(),
-          opening_balance: rnd2(bal - txDelta), balance: bal, currency: $("acc-ccy").value,
+          name: $("acc-name").value.trim(), type, institution: $("acc-inst").value.trim(),
+          opening_balance: roundCcy(bal - txDelta, ccy), balance: bal, currency: ccy,
           credit_limit: $("acc-limit").value===""?null:num($("acc-limit").value),
           due_day: $("acc-due").value===""?null:Number($("acc-due").value),
           due_date: $("acc-due-date").value || null,
+          original_amount: LIABILITY_TYPES.has(type) && $("acc-orig").value !== "" ? roundCcy($("acc-orig").value, ccy) : null,
+          target_date: LIABILITY_TYPES.has(type) ? ($("acc-target-date").value || null) : null,
+          apr: LIABILITY_TYPES.has(type) && $("acc-apr").value !== "" ? num($("acc-apr").value) : null,
+          min_payment: LIABILITY_TYPES.has(type) && $("acc-min-pay").value !== "" ? roundCcy($("acc-min-pay").value, ccy) : null,
           pending_payments: cleanPP,
           include_in_net_worth: $("acc-nw").checked,
         });
@@ -1085,10 +1237,10 @@
         $("goal-del-btn").classList.toggle("hidden", !g); openModal("goal-modal");
       }
       $("goal-form").addEventListener("submit", (e) => {
-        e.preventDefault(); const id = $("goal-id").value, cur = Math.max(0, rnd2($("goal-current").value));
+        e.preventDefault(); const id = $("goal-id").value, ccy = $("goal-ccy").value, cur = Math.max(0, roundCcy($("goal-current").value, ccy));
         const g = id ? goalById(id) : { id: newId("goal"), opening_amount: 0, current_amount: 0, activities: [] };
-        const txDelta = id ? rnd2(num(g.current_amount) - num(g.opening_amount)) : 0;
-        Object.assign(g, { title: $("goal-title").value.trim(), pillar: $("goal-pillar").value, target_amount: Math.max(1, rnd2($("goal-target").value)), opening_amount: rnd2(cur - txDelta), current_amount: cur, target_date: $("goal-date").value || "2027-09-01", currency: $("goal-ccy").value, linked_account_id: $("goal-acc").value || null });
+        const txDelta = id ? roundCcy(num(g.current_amount) - num(g.opening_amount), g.currency || ccy) : 0;
+        Object.assign(g, { title: $("goal-title").value.trim(), pillar: $("goal-pillar").value, target_amount: Math.max(0.00000001, roundCcy($("goal-target").value, ccy)), opening_amount: Math.max(0, roundCcy(cur - txDelta, ccy)), current_amount: cur, target_date: $("goal-date").value || "2027-09-01", currency: ccy, linked_account_id: $("goal-acc").value || null });
         if (!id) state.goals.push(g);
         queueSave(true); closeModal("goal-modal"); render(); showToast("Goal saved");
       });
@@ -1127,7 +1279,12 @@
       function habitStreak(id) { let c=0, cur=selectedDate; for (let i=0;i<365;i++) { if ((state.habit_logs?.[cur]||[]).includes(id)) { c++; cur=shiftDate(cur,-1); } else if (i===0) cur=shiftDate(cur,-1); else break; } return c; }
       const habitLast7 = (id) => Array.from({length:7},(_,i)=>(state.habit_logs?.[shiftDate(selectedDate,i-6)]||[]).includes(id));
       function dayPct(iso) { const ts=(state.tasks||[]).filter((t)=>t.date===iso), hTot=(state.habits||[]).length, d=ts.length+hTot; return d?Math.min(100,Math.round(((ts.filter((t)=>t.done).length+(state.habit_logs?.[iso]||[]).length)/d)*100)):num(state.day_ratings?.[iso])*25; }
-      const currBarHtml = () => `<div class="nav-pill-bar" style="padding:3px;">${["AED","EUR","USD"].map((c)=>`<button class="nav-tab ${state.currency===c?"active":""}" style="padding:4px 10px;font-size:11px;" data-act="set-ccy" data-val="${c}" type="button">${c}</button>`).join("")}</div>`;
+      const currBarHtml = () => `<div class="nav-pill-bar" style="padding:3px;">${FIAT_CCYS.map((c)=>`<button class="nav-tab ${state.currency===c?"active":""}" style="padding:4px 9px;font-size:11px;" data-act="set-ccy" data-val="${c}" type="button">${c}</button>`).join("")}</div>`;
+      const fxChipHtml = () => {
+        const ts = fxRates.updated_at ? new Date(fxRates.updated_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+        const lbl = fxRates.source === "live" ? `FX live${ts ? " · " + ts : ""}` : `FX ${fxRates.source || "cached"}${ts ? " · " + ts : ""}`;
+        return `<button class="btn btn-sm" style="padding:4px 9px;font-size:10.5px;color:${fxRates.source==="live"?"#6ee7b7":"#fcd34d"};" data-act="refresh-fx" type="button" title="Refresh live FX & crypto rates">${esc(lbl)} ↻</button>`;
+      };
 
       function render() {
         if (!state) return;
@@ -1144,13 +1301,16 @@
         const plan = (state.tasks||[]).filter((t)=>t.date===selectedDate).sort((a,b)=>(a.done-b.done)||((a.time||"99:99").localeCompare(b.time||"99:99")));
         const planDone = plan.filter((t)=>t.done).length;
         let tIn = 0, tOut = 0;
-        for (const tx of state.transactions||[]) if (tx.date===selectedDate) { if (tx.type==="income") tIn+=num(tx.amount); if (tx.type==="expense") tOut+=num(tx.amount); }
+        for (const tx of state.transactions||[]) if (tx.date===selectedDate) {
+          const cv = convertAmt(tx.amount, tx.currency || state.currency, state.currency);
+          if (tx.type==="income") tIn+=cv; if (tx.type==="expense") tOut+=cv;
+        }
         const ci = state.checkins[selectedDate] || { mood: 4, energy: 4, no_spend: false };
         const top3 = state.top3_by_day[selectedDate] || [];
         const hLogs = state.habit_logs?.[selectedDate] || [];
         const fMin = num(state.focus_blocks[selectedDate]);
         const germGoal = (state.goals||[]).find((g)=>g.pillar==="Germany Fund"||/germany/i.test(g.title)) || state.goals?.[0];
-        const debtFirst = (state.debts||[])[0];
+        const debtFirst = getUnifiedDebts()[0];
         const gd = daysBetween(selectedDate, germGoal?.target_date || "2027-09-01");
         const dd = daysBetween(selectedDate, debtFirst?.target_date || "2027-06-30");
         const gPct = germGoal ? Math.min(100, Math.max(6, Math.round((num(germGoal.current_amount)/Math.max(1,num(germGoal.target_amount)))*100))) : 0;
@@ -1209,7 +1369,7 @@
               </div>
               <div class="grid-2" style="gap:14px;">
                 <div class="glass-card pad-sm" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;"><div class="row-between"><span class="subtle" style="font-weight:600;color:rgba(255,255,255,0.75);">${esc(germGoal?.title||"Germany move")}</span>${germGoal?`<button class="btn-ghost" style="border:none;cursor:pointer;font-size:10px;" data-act="edit-goal" data-id="${esc(germGoal.id)}" type="button">Edit</button>`:""}</div><div class="led-rose tabular">${gd}</div><div><div class="subtle truncate">days · ${esc(fmtDateShort(germGoal?.target_date||"2027-09-01"))}</div><div class="bar-track" style="margin-top:8px;"><div class="bar-fill" style="width:${gPct}%;background:linear-gradient(90deg,var(--rose),var(--violet));"></div></div></div></div>
-                <div class="glass-card pad-sm" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;"><div class="row-between"><span class="subtle" style="font-weight:600;color:rgba(255,255,255,0.75);">Debt-free</span>${debtFirst?`<button class="btn-ghost" style="border:none;cursor:pointer;font-size:10px;" data-act="edit-debt" data-id="${esc(debtFirst.id)}" type="button">Edit</button>`:""}</div><div class="led-amber tabular">${dd}</div><div><div class="subtle truncate">${fmtMoney(totals.totalDebt)} left</div><div class="bar-track" style="margin-top:8px;"><div class="bar-fill" style="width:${dPct}%;background:linear-gradient(90deg,var(--amber),var(--emerald));"></div></div></div></div>
+                <div class="glass-card pad-sm" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;"><div class="row-between"><span class="subtle" style="font-weight:600;color:rgba(255,255,255,0.75);">Debt-free</span>${debtFirst?`<button class="btn-ghost" style="border:none;cursor:pointer;font-size:10px;" data-act="${debtFirst.source==="account"?"edit-acc":"edit-debt"}" data-id="${esc(debtFirst.id)}" type="button">Edit</button>`:""}</div><div class="led-amber tabular">${dd}</div><div><div class="subtle truncate">${fmtMoney(totals.totalDebt)} left</div><div class="bar-track" style="margin-top:8px;"><div class="bar-fill" style="width:${dPct}%;background:linear-gradient(90deg,var(--amber),var(--emerald));"></div></div></div></div>
               </div>
             </div>
             <div class="col-5 glass-card pad"><h2 class="card-h" style="margin-bottom:8px;"><span style="color:var(--rose);">✎</span>One line a day</h2><textarea id="journal-input" class="textarea" rows="2" maxlength="500" placeholder="One honest line about today…">${esc(state.journals[selectedDate]||"")}</textarea></div>
@@ -1237,33 +1397,43 @@
       }
 
       function renderGoals() {
-        const totals = computeTotals(), ccy = state.currency || "AED";
+        const totals = computeTotals(), ccy = state.currency || "AED", unifiedDebts = getUnifiedDebts();
         const dPct = totals.totalDebtOrig>0 ? Math.min(100, Math.round(((totals.totalDebtOrig-totals.totalDebt)/totals.totalDebtOrig)*100)) : 0;
         const gPct = totals.totalGoalTarget>0 ? Math.min(100, Math.round((totals.totalGoalSaved/totals.totalGoalTarget)*100)) : 0;
         return `
-          <div class="row-between wrap" style="margin-bottom:16px;"><div><h1 class="h1" style="font-size:28px;">2027 Goals & Debts</h1><p class="sub">Full control — add, edit, delete, and record payments straight into your ledger.</p></div><div class="row wrap">${currBarHtml()}<button class="btn btn-amber" data-act="add-debt" type="button">+ Add Debt</button><button class="btn btn-rose" data-act="add-goal" type="button">+ Add Goal</button></div></div>
+          <div class="row-between wrap" style="margin-bottom:16px;"><div><h1 class="h1" style="font-size:28px;">2027 Goals & Debts</h1><p class="sub">Debts sync live from your Credit Card & Loan accounts in Money — zero double entry.</p></div><div class="row wrap">${fxChipHtml()}${currBarHtml()}<button class="btn btn-amber" data-act="add-debt" type="button">+ Add Debt</button><button class="btn btn-rose" data-act="add-goal" type="button">+ Add Goal</button></div></div>
           <div class="grid-2" style="margin-bottom:20px;">
             <div class="glass-card pad"><div class="row-between"><span style="font-size:12px;font-weight:700;color:#fcd34d;">Total Remaining Debt</span><span class="subtle tabular">${dPct}% cleared</span></div><div class="tabular" style="font-size:30px;font-weight:800;margin-top:6px;">${fmtMoney(totals.totalDebt,ccy)}</div><div class="bar-track" style="height:8px;margin-top:10px;"><div class="bar-fill" style="width:${dPct}%;background:linear-gradient(90deg,var(--amber),var(--emerald));"></div></div></div>
             <div class="glass-card pad"><div class="row-between"><span style="font-size:12px;font-weight:700;color:#fda4af;">Total Goal Savings</span><span class="subtle tabular">${gPct}% saved</span></div><div class="tabular" style="font-size:30px;font-weight:800;margin-top:6px;">${fmtMoney(totals.totalGoalSaved,ccy)}</div><div class="bar-track" style="height:8px;margin-top:10px;"><div class="bar-fill" style="width:${gPct}%;background:linear-gradient(90deg,var(--rose),var(--violet));"></div></div></div>
           </div>
           <h2 class="card-h" style="font-size:16px;margin-bottom:12px;"><span class="s-dot" style="width:9px;height:9px;background:var(--amber);"></span>Active Debts</h2>
-          <div class="grid-2" style="margin-bottom:22px;">${(state.debts||[]).map((d)=>{const tot=num(d.total_amount),rem=Math.max(0,num(d.remaining_amount)),paid=Math.max(0,tot-rem),pct=tot>0?Math.min(100,Math.round((paid/tot)*100)):0,days=Math.max(1,daysBetween(todayIso(),d.target_date||"2027-06-30"));return `<div class="glass-card pad" style="display:flex;flex-direction:column;gap:12px;"><div class="row-between"><div><div class="row"><strong style="font-size:17px;">${esc(d.title)}</strong>${d.due_day?`<span class="chip-tag" style="background:rgba(245,158,11,0.2);color:#fcd34d;">Due ${d.due_day}th</span>`:""}</div><div class="subtle">Target: ${esc(d.target_date)}${d.min_payment?` · Min: ${fmtMoney(d.min_payment,ccy)}/mo`:""}</div></div><div class="row" style="gap:4px;"><button class="btn-ghost" data-act="edit-debt" data-id="${esc(d.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-debt" data-id="${esc(d.id)}" type="button" style="border:none;cursor:pointer;">✕</button></div></div><div><div class="row-between" style="font-size:12px;margin-bottom:5px;"><span class="muted tabular">${fmtMoney(paid,ccy)} paid (${pct}%)</span><strong class="tabular" style="color:#fcd34d;">${fmtMoney(rem,ccy)} left</strong></div><div class="bar-track" style="height:8px;"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--amber),var(--emerald));"></div></div></div><div style="display:flex;flex-direction:column;gap:5px;"><div class="step-row"><span class="muted">Monthly pace</span><strong class="tabular">${fmtMoney(rem/Math.max(1,days/30.44),ccy)}</strong></div><div class="step-row" style="background:var(--amber);color:#0c0a0f;"><strong>Weekly action</strong><strong class="tabular">${fmtMoney(rem/Math.max(1,days/7),ccy)}</strong></div></div><button class="btn btn-amber btn-sq" style="width:100%;" data-act="pay-debt" data-id="${esc(d.id)}" type="button">Record Payment</button></div>`;}).join("")||`<div class="glass-card pad subtle">No active debts — click "+ Add Debt" if tracking one.</div>`}</div>
+          <div class="grid-2" style="margin-bottom:22px;">${unifiedDebts.map((d)=>{
+            const tot=d.total, rem=d.remaining, paid=Math.max(0,tot-rem), pct=tot>0?Math.min(100,Math.round((paid/tot)*100)):0;
+            const days=Math.max(1,daysBetween(todayIso(),d.target_date||"2027-06-30"));
+            const equiv = d.currency !== ccy ? ` <span class="subtle tabular" style="font-size:11px;font-weight:500;">≈ ${fmtMoney(convertAmt(rem, d.currency, ccy), ccy)}</span>` : "";
+            const isAcc = d.source === "account";
+            return `<div class="glass-card pad" style="display:flex;flex-direction:column;gap:12px;"><div class="row-between"><div><div class="row wrap" style="gap:6px;"><strong style="font-size:17px;">${esc(d.title)}</strong>${isAcc?`<span class="chip-tag">Live from Money</span>`:`<span class="chip-tag">Standalone</span>`}${d.pending_count?`<span class="chip-tag" style="background:rgba(244,63,94,0.2);color:#fda4af;">${d.pending_count} pending</span>`:(d.due_day?`<span class="chip-tag" style="background:rgba(245,158,11,0.2);color:#fcd34d;">Due ${d.due_day}th</span>`:"")}</div><div class="subtle">Target: ${esc(d.target_date)}${d.apr?` · ${d.apr}% APR`:""}${d.min_payment?` · Min: ${fmtMoney(d.min_payment,d.currency)}/mo`:""}</div></div><div class="row" style="gap:4px;"><button class="btn-ghost" data-act="${isAcc?"edit-acc":"edit-debt"}" data-id="${esc(d.id)}" type="button" style="border:none;cursor:pointer;" title="Edit payoff metadata">✎</button>${isAcc?"":`<button class="btn-ghost" data-act="del-debt" data-id="${esc(d.id)}" type="button" style="border:none;cursor:pointer;">✕</button>`}</div></div><div><div class="row-between wrap" style="font-size:12px;margin-bottom:5px;"><span class="muted tabular">${fmtMoney(paid,d.currency)} paid (${pct}%)</span><strong class="tabular" style="color:#fcd34d;">${fmtMoney(rem,d.currency)} left${equiv}</strong></div><div class="bar-track" style="height:8px;"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--amber),var(--emerald));"></div></div></div><div style="display:flex;flex-direction:column;gap:5px;"><div class="step-row"><span class="muted">Monthly pace</span><strong class="tabular">${fmtMoney(rem/Math.max(1,days/30.44),d.currency)}</strong></div><div class="step-row" style="background:var(--amber);color:#0c0a0f;"><strong>Weekly action</strong><strong class="tabular">${fmtMoney(rem/Math.max(1,days/7),d.currency)}</strong></div></div><button class="btn btn-amber btn-sq" style="width:100%;" data-act="${isAcc?"pay-debt-acc":"pay-debt"}" data-id="${esc(d.id)}" type="button">Record Payment</button></div>`;
+          }).join("")||`<div class="glass-card pad subtle">No active debts — click "+ Add Debt" to add a Loan / Credit Card account.</div>`}</div>
           <h2 class="card-h" style="font-size:16px;margin-bottom:12px;"><span class="s-dot" style="width:9px;height:9px;background:var(--rose);"></span>Savings & Life Goals</h2>
-          <div class="grid-3">${(state.goals||[]).map((g)=>{const c=(PILLARS[g.pillar]||PILLARS["Germany Fund"]).color,cur=num(g.current_amount),tot=Math.max(1,num(g.target_amount)),rem=Math.max(0,tot-cur),pct=Math.min(100,Math.round((cur/tot)*100)),days=Math.max(1,daysBetween(todayIso(),g.target_date||"2027-12-31"));return `<div class="glass-card pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;"><div style="display:flex;flex-direction:column;gap:10px;"><div class="row-between"><span class="chip-tag" style="background:${c}28;color:${c};font-weight:700;">${esc(g.pillar)}</span><div class="row" style="gap:4px;"><button class="btn-ghost" data-act="edit-goal" data-id="${esc(g.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-goal" data-id="${esc(g.id)}" type="button" style="border:none;cursor:pointer;">✕</button></div></div><div><strong style="font-size:17px;">${esc(g.title)}</strong><div class="subtle tabular">${fmtMoney(cur,g.currency||ccy)} of ${fmtMoney(tot,g.currency||ccy)} (${pct}%) · By ${esc(g.target_date)}</div><div class="bar-track" style="height:8px;margin-top:8px;"><div class="bar-fill" style="width:${pct}%;background:${c};"></div></div></div><div style="display:flex;flex-direction:column;gap:5px;"><div class="step-row"><span class="muted">Monthly</span><strong class="tabular">${fmtMoney(rem/Math.max(1,days/30.44),g.currency||ccy)}</strong></div><div class="step-row" style="background:${c};color:#0c0a0f;"><strong>Weekly action</strong><strong class="tabular">${fmtMoney(rem/Math.max(1,days/7),g.currency||ccy)}</strong></div></div></div><button class="btn btn-sq" style="width:100%;" data-act="dep-goal" data-id="${esc(g.id)}" type="button">+ Add Deposit</button></div>`;}).join("")||`<div class="glass-card pad subtle">No goals yet — click "+ Add Goal".</div>`}</div>`;
+          <div class="grid-3">${(state.goals||[]).map((g)=>{const c=(PILLARS[g.pillar]||PILLARS["Germany Fund"]).color,gc=g.currency||ccy,cur=num(g.current_amount),tot=Math.max(0.00000001,num(g.target_amount)),rem=Math.max(0,tot-cur),pct=Math.min(100,Math.round((cur/tot)*100)),days=Math.max(1,daysBetween(todayIso(),g.target_date||"2027-12-31"));const equiv=gc!==ccy?` · ≈ ${fmtMoney(convertAmt(cur,gc,ccy),ccy)}`:"";return `<div class="glass-card pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;"><div style="display:flex;flex-direction:column;gap:10px;"><div class="row-between"><span class="chip-tag" style="background:${c}28;color:${c};font-weight:700;">${esc(g.pillar)}</span><div class="row" style="gap:4px;"><button class="btn-ghost" data-act="edit-goal" data-id="${esc(g.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-goal" data-id="${esc(g.id)}" type="button" style="border:none;cursor:pointer;">✕</button></div></div><div><strong style="font-size:17px;">${esc(g.title)}</strong><div class="subtle tabular">${fmtMoney(cur,gc)} of ${fmtMoney(tot,gc)} (${pct}%)${equiv} · By ${esc(g.target_date)}</div><div class="bar-track" style="height:8px;margin-top:8px;"><div class="bar-fill" style="width:${pct}%;background:${c};"></div></div></div><div style="display:flex;flex-direction:column;gap:5px;"><div class="step-row"><span class="muted">Monthly</span><strong class="tabular">${fmtMoney(rem/Math.max(1,days/30.44),gc)}</strong></div><div class="step-row" style="background:${c};color:#0c0a0f;"><strong>Weekly action</strong><strong class="tabular">${fmtMoney(rem/Math.max(1,days/7),gc)}</strong></div></div></div><button class="btn btn-sq" style="width:100%;" data-act="dep-goal" data-id="${esc(g.id)}" type="button">+ Add Deposit</button></div>`;}).join("")||`<div class="glass-card pad subtle">No goals yet — click "+ Add Goal".</div>`}</div>`;
       }
 
       function renderMoney() {
-        const totals = computeTotals();
+        const totals = computeTotals(), base = state.currency || "AED";
         const groups = [
           { label: "Cash & Banks", types: ["checking","cash"], color: "#10b981" },
           { label: "Savings Vaults", types: ["savings","investment"], color: "#f43f5e" },
+          { label: "CRYPTO WALLETS", types: ["crypto"], color: "#38bdf8" },
           { label: "Credit Cards & Loans", types: ["credit","loan"], color: "#f59e0b" },
         ];
         const accHtml = groups.map((grp) => {
           const list = (state.accounts||[]).filter((a)=>grp.types.includes(a.type));
           if (!list.length) return "";
           return `<div style="margin-bottom:14px;"><div class="subtle" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:7px;"><span class="s-dot" style="width:7px;height:7px;background:${grp.color};"></span>${grp.label}</div><div class="grid-4">${list.map((a)=>{
-            const isL = LIABILITY_TYPES.has(a.type);
+            const isL = LIABILITY_TYPES.has(a.type), isCrypto = a.type === "crypto";
+            const ac = String(a.currency || base).toUpperCase();
+            const showEquiv = ac !== base;
+            const equivHtml = showEquiv ? `<div class="subtle tabular" style="font-size:11.5px;margin-top:2px;">≈ ${fmtMoney(convertAmt(a.balance, ac, base), base)}</div>` : "";
             const today = todayIso();
             const pending = (a.pending_payments || []).filter((p) => p.status !== "paid").sort((x, y) => (x.due_date || "9999-99-99").localeCompare(y.due_date || "9999-99-99"));
             const nextPP = pending[0] || null;
@@ -1280,8 +1450,8 @@
               const txt = pending.length ? `${pending.length} pending · ${isOverdue ? "Overdue" : "Next"}: ${shortD}` : `${isOverdue ? "Overdue" : "Due"}: ${shortD}`;
               dueBadge = `<div class="row wrap" style="gap:6px;margin-top:2px;"><span class="chip-tag tabular" style="background:${bg};color:${fg};font-weight:700;">${esc(txt)}</span>${nextPP ? `<button class="btn btn-emerald btn-sq btn-sm" style="padding:2px 8px;font-size:10px;" data-act="pay-pp" data-acc="${esc(a.id)}" data-pp="${esc(nextPP.id)}" type="button">Mark Paid</button>` : ""}</div>`;
             }
-            const subTxt = a.institution ? `${a.institution} · ${a.type}` : a.type;
-            return `<div class="glass-card pad-sm" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;"><div class="row-between"><div class="grow"><strong class="truncate" style="font-size:13.5px;display:block;">${esc(a.name)}</strong><span class="subtle">${esc(subTxt)}</span></div><div class="row" style="gap:2px;"><button class="btn-ghost" data-act="edit-acc" data-id="${esc(a.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-acc" data-id="${esc(a.id)}" type="button" style="border:none;cursor:pointer;">✕</button></div></div><div class="tabular" style="font-size:20px;font-weight:800;color:${isL?"#fcd34d":"#fff"};">${fmtMoney(a.balance,a.currency)}</div>${dueBadge}</div>`;
+            const subTxt = a.institution ? `${a.institution} · ${isCrypto ? ac : a.type}` : (isCrypto ? `Crypto · ${ac}` : a.type);
+            return `<div class="glass-card pad-sm" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;"><div class="row-between"><div class="grow"><strong class="truncate" style="font-size:13.5px;display:block;">${esc(a.name)}</strong><span class="subtle">${esc(subTxt)}</span></div><div class="row" style="gap:2px;"><button class="btn-ghost" data-act="edit-acc" data-id="${esc(a.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-acc" data-id="${esc(a.id)}" type="button" style="border:none;cursor:pointer;">✕</button></div></div><div><div class="tabular" style="font-size:20px;font-weight:800;color:${isL?"#fcd34d":isCrypto?"#7dd3fc":"#fff"};">${fmtMoney(a.balance,ac)}</div>${equivHtml}</div>${dueBadge}</div>`;
           }).join("")}</div></div>`;
         }).join("");
 
@@ -1289,19 +1459,19 @@
         const filtered = (state.transactions||[]).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).filter((tx)=>{
           if (ledgerFilters.type && tx.type !== ledgerFilters.type) return false;
           if (ledgerFilters.account && tx.account_id !== ledgerFilters.account && tx.to_account_id !== ledgerFilters.account) return false;
-          if (q && !`${tx.reason||""} ${tx.note||""} ${tx.category||""} ${tx.type}`.toLowerCase().includes(q)) return false;
+          if (q && !`${tx.reason||""} ${tx.note||""} ${tx.category||""} ${tx.currency||""} ${tx.type}`.toLowerCase().includes(q)) return false;
           return true;
         });
         const typeColor = { income: "#34d399", expense: "#fb7185", transfer: "#c4b5fd", debt_payment: "#fcd34d", goal_deposit: "#7dd3fc" };
         const signMap = { income: "+", expense: "-", transfer: "⇄ ", debt_payment: "-", goal_deposit: "→ " };
 
         return `
-          <div class="row-between wrap" style="margin-bottom:16px;"><div><h1 class="h1" style="font-size:28px;">Money & Accounts</h1><p class="sub">Live balances calculated directly from opening balances + every transaction.</p></div><div class="row wrap">${currBarHtml()}<button class="btn btn-violet" data-act="open-transfer" type="button">⇄ Transfer</button><button class="btn" data-act="add-acc" type="button">+ Add Account</button><button class="btn btn-emerald-solid" data-act="open-tx" type="button">+ Log Money</button></div></div>
+          <div class="row-between wrap" style="margin-bottom:16px;"><div><h1 class="h1" style="font-size:28px;">Money & Accounts</h1><p class="sub">Live multi-currency balances calculated directly from opening balances + transactions.</p></div><div class="row wrap">${fxChipHtml()}${currBarHtml()}<button class="btn btn-violet" data-act="open-transfer" type="button">⇄ Transfer</button><button class="btn" data-act="add-acc" type="button">+ Add Account</button><button class="btn btn-emerald-solid" data-act="open-tx" type="button">+ Log Money</button></div></div>
           <div class="grid-4" style="margin-bottom:18px;">
-            <div class="glass-card pad-sm"><div class="subtle">Net Worth</div><div class="tabular" style="font-size:22px;font-weight:800;margin-top:4px;">${fmtMoney(totals.netWorth)}</div><div class="subtle">Assets minus debts</div></div>
+            <div class="glass-card pad-sm"><div class="subtle">Net Worth</div><div class="tabular" style="font-size:22px;font-weight:800;margin-top:4px;">${fmtMoney(totals.netWorth)}</div><div class="subtle">${totals.cryptoTotal>0?`Incl. ${fmtMoney(totals.cryptoTotal)} crypto`:"Assets minus debts"}</div></div>
             <div class="glass-card pad-sm"><div class="subtle">Available Cash</div><div class="tabular" style="font-size:22px;font-weight:800;color:#6ee7b7;margin-top:4px;">${fmtMoney(totals.availCash)}</div><div class="subtle">Checking + Cash</div></div>
             <div class="glass-card pad-sm"><div class="subtle">Savings / Vaults</div><div class="tabular" style="font-size:22px;font-weight:800;color:#fda4af;margin-top:4px;">${fmtMoney(totals.vaults)}</div><div class="subtle">Germany & reserves</div></div>
-            <div class="glass-card pad-sm"><div class="subtle">Total Debt</div><div class="tabular" style="font-size:22px;font-weight:800;color:#fcd34d;margin-top:4px;">${fmtMoney(totals.totalDebt)}</div><div class="subtle">Cards + Loans</div></div>
+            <div class="glass-card pad-sm"><div class="subtle">Total Debt</div><div class="tabular" style="font-size:22px;font-weight:800;color:#fcd34d;margin-top:4px;">${fmtMoney(totals.totalDebt)}</div><div class="subtle">Cards + Loans (synced)</div></div>
           </div>
           ${accHtml}
           <div class="bento" style="margin-top:14px;">
@@ -1313,7 +1483,13 @@
                 <select id="lf-acc" class="select"><option value="">All Accounts</option>${(state.accounts||[]).map((a)=>`<option value="${esc(a.id)}" ${ledgerFilters.account===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select>
               </div>
               <div class="ledger-scroll"><table class="ledger-table"><thead><tr><th>Date</th><th>What / Why</th><th>Category</th><th>Account</th><th style="text-align:right;">Amount</th><th style="text-align:right;">Actions</th></tr></thead><tbody>
-                ${filtered.map((tx)=>{const f=accById(tx.account_id)?.name||"—",t=tx.to_account_id?` → ${accById(tx.to_account_id)?.name||""}`:"";return `<tr><td class="subtle tabular" style="white-space:nowrap;">${esc(tx.date)}</td><td style="font-weight:600;">${esc(tx.reason||tx.note||tx.category)}</td><td><span class="chip-tag">${esc(tx.category||tx.type)}</span></td><td class="subtle" style="white-space:nowrap;">${esc(f+t)}</td><td class="tabular" style="text-align:right;font-weight:700;color:${typeColor[tx.type]||"#fff"};white-space:nowrap;">${signMap[tx.type]||""}${fmtMoney(tx.amount,tx.currency)}</td><td style="text-align:right;white-space:nowrap;"><button class="btn-ghost" data-act="edit-tx" data-id="${esc(tx.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-tx" data-id="${esc(tx.id)}" type="button" style="border:none;cursor:pointer;">✕</button></td></tr>`;}).join("")||`<tr><td colspan="6" class="subtle" style="text-align:center;padding:22px;">No transactions match filters.</td></tr>`}
+                ${filtered.map((tx)=>{
+                  const srcAcc=accById(tx.account_id), f=srcAcc?.name||"—", t=tx.to_account_id?` → ${accById(tx.to_account_id)?.name||""}`:"";
+                  const tc=String(tx.currency||base).toUpperCase(), ac=String(srcAcc?.currency||base).toUpperCase();
+                  const subCcy = tc !== base ? base : (ac !== tc ? ac : "");
+                  const equiv = subCcy ? `<div class="subtle tabular" style="font-size:10px;font-weight:500;">≈ ${fmtMoney(convertAmt(tx.amount, tc, subCcy), subCcy)}</div>` : "";
+                  return `<tr><td class="subtle tabular" style="white-space:nowrap;">${esc(tx.date)}</td><td style="font-weight:600;">${esc(tx.reason||tx.note||tx.category)}</td><td><span class="chip-tag">${esc(tx.category||tx.type)}</span></td><td class="subtle" style="white-space:nowrap;">${esc(f+t)}</td><td class="tabular" style="text-align:right;font-weight:700;color:${typeColor[tx.type]||"#fff"};white-space:nowrap;">${signMap[tx.type]||""}${fmtMoney(tx.amount,tc)}${equiv}</td><td style="text-align:right;white-space:nowrap;"><button class="btn-ghost" data-act="edit-tx" data-id="${esc(tx.id)}" type="button" style="border:none;cursor:pointer;">✎</button><button class="btn-ghost" data-act="del-tx" data-id="${esc(tx.id)}" type="button" style="border:none;cursor:pointer;">✕</button></td></tr>`;
+                }).join("")||`<tr><td colspan="6" class="subtle" style="text-align:center;padding:22px;">No transactions match filters.</td></tr>`}
               </tbody></table></div>
             </div>
             <div class="col-4 glass-card pad" style="gap:12px;">
@@ -1381,6 +1557,7 @@
         else if (a==="del-dump") { state.brain_dump = state.brain_dump.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); }
         else if (a==="edit-ms") { editingYearKey=el.dataset.date; const ms=state.year_milestones[editingYearKey]||{}; $("day-modal-title").textContent=`Milestone · ${editingYearKey}`; $("day-modal-pillar").value=ms.pillar||""; $("day-modal-note").value=ms.note||""; openModal("day-modal"); }
         else if (a==="set-ccy") { state.currency = el.dataset.val; queueSave(true); render(); }
+        else if (a==="refresh-fx") fetchRates(true);
         else if (a==="open-tx") openTxModal({ type: "expense" });
         else if (a==="open-transfer") openTxModal({ type: "transfer" });
         else if (a==="edit-tx") openTxModal({ id: el.dataset.id });
@@ -1413,10 +1590,16 @@
           }, 8000);
         }
         else if (a==="del-acc") { state.accounts=state.accounts.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); showToast("Account deleted"); }
-        else if (a==="add-debt") openDebtModal();
+        else if (a==="add-debt") openAccountModal("", "loan");
         else if (a==="edit-debt") openDebtModal(el.dataset.id);
         else if (a==="del-debt") { state.debts=state.debts.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); showToast("Debt removed"); }
-        else if (a==="pay-debt") { const d=debtById(el.dataset.id); openTxModal({ type:"debt_payment", debt_id:d?.id, to_account_id:d?.linked_account_id||"", category:"Debt Payment", amount:d?.min_payment||"", reason:d?.title||"" }); }
+        else if (a==="pay-debt-acc") {
+          const acc=accById(el.dataset.id);
+          const src=(state.accounts||[]).find((x)=>!LIABILITY_TYPES.has(x.type))?.id || acc?.id || "";
+          const linked=(state.debts||[]).find((d)=>d.linked_account_id===acc?.id);
+          openTxModal({ type:"debt_payment", account_id:src, to_account_id:acc?.id||"", debt_id:linked?.id||"", currency:acc?.currency||state.currency, category:"Debt Payment", amount:acc?.min_payment||"", reason:acc?`Payment to ${acc.name}`:"" });
+        }
+        else if (a==="pay-debt") { const d=debtById(el.dataset.id); openTxModal({ type:"debt_payment", debt_id:d?.id, to_account_id:d?.linked_account_id||"", currency:d?.currency||state.currency, category:"Debt Payment", amount:d?.min_payment||"", reason:d?.title||"" }); }
         else if (a==="add-goal") openGoalModal();
         else if (a==="edit-goal") openGoalModal(el.dataset.id);
         else if (a==="del-goal") { state.goals=state.goals.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); showToast("Goal removed"); }

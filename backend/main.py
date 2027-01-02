@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import secrets
 from contextlib import asynccontextmanager
@@ -25,6 +26,7 @@ from backend.auth import (
 from backend.bot import PlannerRuntime
 from backend.config import Settings, load_settings
 from backend.db import ConflictError, Database
+from backend.fx import get_cached_rates_map, get_rates
 from backend.ics_feed import build_ics_feed, verify_ics_token
 
 
@@ -157,6 +159,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         db.log_audit(cfg.owner_username, "logout", "")
         return {"authenticated": False}
 
+    @app.get("/api/rates")
+    async def fx_rates(refresh: bool = False, _session: dict = Depends(auth_read)):
+        return await asyncio.to_thread(get_rates, db, refresh)
+
     @app.get("/api/state")
     async def get_state(_session: dict = Depends(auth_read)):
         snapshot = db.get_state()
@@ -207,7 +213,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         now_local = datetime.now(cfg.timezone)
         actions = entry["plan"].get("actions", [])
         try:
-            res, meta = db.mutate_state(lambda s, _v: apply_capture_actions(s, actions, now_local))
+            rates = get_cached_rates_map(db)
+            res, meta = db.mutate_state(lambda s, _v: apply_capture_actions(s, actions, now_local, rates))
         except ValueError as exc:
             db.mark_capture_status(capture_id, "pending", expected_status="applying")
             raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -235,7 +242,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Capture not found.")
         if not db.mark_capture_status(capture_id, "undoing", expected_status="applied"):
             raise HTTPException(status_code=409, detail=f"Capture cannot be undone (status: {entry['status']}).")
-        res, _ = db.mutate_state(lambda s, ver: (undo_capture_on_state(s, ver, entry), None))
+        rates = get_cached_rates_map(db)
+        res, _ = db.mutate_state(lambda s, ver: (undo_capture_on_state(s, ver, entry, rates), None))
         db.mark_capture_status(capture_id, "undone", expected_status="undoing")
         db.log_audit(cfg.owner_username, "capture_undo", capture_id)
         return {

@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from backend.fx import FALLBACK_USD_PER_UNIT, convert_amount, get_cached_rates_map, round_ccy
+
 MAX_STATE_BYTES = 2 * 1024 * 1024  # 2 MiB hard cap
 
 BALANCE_KEYS = (
@@ -22,7 +24,7 @@ BALANCE_KEYS = (
     "transit",
 )
 
-ACCOUNT_TYPES = ("checking", "savings", "cash", "credit", "loan", "investment")
+ACCOUNT_TYPES = ("checking", "savings", "cash", "credit", "loan", "investment", "crypto")
 LIABILITY_TYPES = {"credit", "loan"}
 TX_TYPES = ("income", "expense", "transfer", "debt_payment", "goal_deposit")
 RECURRING_FREQS = ("weekly", "monthly", "yearly")
@@ -196,7 +198,7 @@ def default_state() -> dict[str, Any]:
     }
 
 
-def migrate_state(raw: Any) -> dict[str, Any]:
+def migrate_state(raw: Any, usd_per_unit: dict[str, float] | None = None) -> dict[str, Any]:
     """Upgrade legacy v1 app_state (dict goals, no accounts/debts/recurring) safely in place."""
     if not isinstance(raw, dict):
         return default_state()
@@ -220,14 +222,20 @@ def migrate_state(raw: Any) -> dict[str, Any]:
         for a in s["accounts"]:
             a["currency"] = base_ccy
     for acc in s["accounts"]:
-        if "opening_balance" not in acc:
-            acc["opening_balance"] = round(_num(acc.get("balance", 0)), 2)
         acc.setdefault("type", "checking")
-        acc.setdefault("currency", base_ccy)
+        acc["currency"] = str(acc.get("currency") or base_ccy).upper()
+        if "opening_balance" not in acc:
+            acc["opening_balance"] = round_ccy(_num(acc.get("balance", 0)), acc["currency"])
+        else:
+            acc["opening_balance"] = round_ccy(_num(acc.get("opening_balance", 0)), acc["currency"])
         acc.setdefault("institution", "")
         acc.setdefault("credit_limit", None)
         acc.setdefault("due_day", None)
         acc.setdefault("due_date", None)
+        acc.setdefault("target_date", None)
+        acc.setdefault("apr", None)
+        acc.setdefault("min_payment", None)
+        acc.setdefault("original_amount", None)
         if not isinstance(acc.get("pending_payments"), list):
             acc["pending_payments"] = []
         norm_payments: list[dict[str, Any]] = []
@@ -239,7 +247,7 @@ def migrate_state(raw: Any) -> dict[str, Any]:
                 {
                     "id": str(pp.get("id") or f"pp-{acc.get('id', 'acc')}-{idx}"),
                     "label": str(pp.get("label") or "Payment")[:80],
-                    "amount": round(max(0.0, _num(pp.get("amount"), 0.0)), 2),
+                    "amount": round_ccy(max(0.0, _num(pp.get("amount"), 0.0)), acc["currency"]),
                     "due_date": str(pp.get("due_date") or "")[:10],
                     "status": status,
                 }
@@ -327,24 +335,25 @@ def migrate_state(raw: Any) -> dict[str, Any]:
 
     # Normalize goal & debt opening markers so recomputation never double-counts migrated totals.
     for g in s["goals"]:
+        g["currency"] = str(g.get("currency") or base_ccy).upper()
         if "target_amount" not in g:
-            g["target_amount"] = round(max(0.0, _num(g.get("target_total"), 0.0)), 2)
+            g["target_amount"] = round_ccy(max(0.0, _num(g.get("target_total"), 0.0)), g["currency"])
         if "opening_amount" not in g:
-            g["opening_amount"] = round(max(0.0, _num(g.get("current_amount"), 0.0)), 2)
+            g["opening_amount"] = round_ccy(max(0.0, _num(g.get("current_amount"), 0.0)), g["currency"])
         g.setdefault("title", g.get("label") or "Goal")
         g.setdefault("pillar", "Germany Fund")
         g.setdefault("target_date", "2027-12-31")
-        g.setdefault("currency", base_ccy)
         g.setdefault("linked_account_id", None)
         if not isinstance(g.get("activities"), list):
             g["activities"] = []
 
     for d in s["debts"]:
         d.setdefault("title", "Debt")
-        total = round(max(0.0, _num(d.get("total_amount"), 0.0)), 2)
+        d["currency"] = str(d.get("currency") or base_ccy).upper()
+        total = round_ccy(max(0.0, _num(d.get("total_amount"), 0.0)), d["currency"])
         d["total_amount"] = total
         if "opening_remaining" not in d:
-            d["opening_remaining"] = round(max(0.0, _num(d.get("remaining_amount", total), total)), 2)
+            d["opening_remaining"] = round_ccy(max(0.0, _num(d.get("remaining_amount", total), total)), d["currency"])
         d.setdefault("min_payment", 0.0)
         d.setdefault("due_day", None)
         d.setdefault("apr", 0.0)
@@ -361,8 +370,8 @@ def migrate_state(raw: Any) -> dict[str, Any]:
         if tx_type == "savings":
             tx_type = "goal_deposit"
         tx["type"] = tx_type if tx_type in TX_TYPES else "expense"
-        tx["amount"] = round(max(0.0, _num(tx.get("amount"), 0.0)), 2)
-        tx.setdefault("currency", base_ccy)
+        tx["currency"] = str(tx.get("currency") or base_ccy).upper()
+        tx["amount"] = round_ccy(max(0.0, _num(tx.get("amount"), 0.0)), tx["currency"])
         tx.setdefault("account_id", default_acc_id)
         tx.setdefault("to_account_id", None)
         reason = tx.get("reason") if tx.get("reason") is not None else tx.get("note", "")
@@ -383,44 +392,54 @@ def migrate_state(raw: Any) -> dict[str, Any]:
             tx.setdefault("debt_id", None)
 
     s["schema_version"] = 2
-    return recompute_finance(s)
+    return recompute_finance(s, usd_per_unit)
 
 
-def recompute_finance(state: dict[str, Any]) -> dict[str, Any]:
-    """Deterministically derive account balances, goal progress, and debt remaining from openings + transactions."""
+def recompute_finance(state: dict[str, Any], usd_per_unit: dict[str, float] | None = None) -> dict[str, Any]:
+    """Deterministically derive account balances, goal progress, and debt remaining using live FX conversion."""
+    rates = usd_per_unit or FALLBACK_USD_PER_UNIT
+    base_ccy = str(state.get("currency") or "AED").upper()
     acc_map = {a["id"]: a for a in state.get("accounts", []) if isinstance(a, dict) and a.get("id")}
     goal_map = {g["id"]: g for g in state.get("goals", []) if isinstance(g, dict) and g.get("id")}
     debt_map = {d["id"]: d for d in state.get("debts", []) if isinstance(d, dict) and d.get("id")}
 
     for a in acc_map.values():
-        a["balance"] = round(_num(a.get("opening_balance", 0)), 2)
+        a["balance"] = round_ccy(_num(a.get("opening_balance", 0)), a.get("currency", base_ccy))
     for g in goal_map.values():
-        g["current_amount"] = round(max(0.0, _num(g.get("opening_amount", 0))), 2)
+        g["current_amount"] = round_ccy(max(0.0, _num(g.get("opening_amount", 0))), g.get("currency", base_ccy))
     for d in debt_map.values():
-        d["remaining_amount"] = round(max(0.0, _num(d.get("opening_remaining", d.get("total_amount", 0)))), 2)
+        d["remaining_amount"] = round_ccy(
+            max(0.0, _num(d.get("opening_remaining", d.get("total_amount", 0)))),
+            d.get("currency", base_ccy),
+        )
 
-    def apply_out(acc_id: str | None, amt: float) -> None:
+    def apply_out(acc_id: str | None, amt: float, tx_ccy: str) -> None:
         a = acc_map.get(acc_id) if acc_id else None
         if not a:
             return
+        ac = a.get("currency", base_ccy)
+        delta = convert_amount(amt, tx_ccy, ac, rates)
         if a.get("type") in LIABILITY_TYPES:
-            a["balance"] = round(a["balance"] + amt, 2)  # spending on card increases owed
+            a["balance"] = round_ccy(a["balance"] + delta, ac)  # spending on card increases owed
         else:
-            a["balance"] = round(a["balance"] - amt, 2)
+            a["balance"] = round_ccy(a["balance"] - delta, ac)
 
-    def apply_in(acc_id: str | None, amt: float) -> None:
+    def apply_in(acc_id: str | None, amt: float, tx_ccy: str) -> None:
         a = acc_map.get(acc_id) if acc_id else None
         if not a:
             return
+        ac = a.get("currency", base_ccy)
+        delta = convert_amount(amt, tx_ccy, ac, rates)
         if a.get("type") in LIABILITY_TYPES:
-            a["balance"] = round(a["balance"] - amt, 2)  # payment reduces owed
+            a["balance"] = round_ccy(a["balance"] - delta, ac)  # payment reduces owed
         else:
-            a["balance"] = round(a["balance"] + amt, 2)
+            a["balance"] = round_ccy(a["balance"] + delta, ac)
 
     for tx in state.get("transactions", []):
         if not isinstance(tx, dict):
             continue
-        amt = round(max(0.0, _num(tx.get("amount"), 0.0)), 2)
+        tx_ccy = str(tx.get("currency") or base_ccy).upper()
+        amt = round_ccy(max(0.0, _num(tx.get("amount"), 0.0)), tx_ccy)
         if amt <= 0:
             continue
         t_type = tx.get("type")
@@ -433,82 +452,107 @@ def recompute_finance(state: dict[str, Any]) -> dict[str, Any]:
         baked = bool(tx.get("_legacy_baked"))
 
         if t_type == "income":
-            apply_in(src, amt)
+            apply_in(src, amt, tx_ccy)
             if not baked and gid in goal_map:
-                goal_map[gid]["current_amount"] = round(goal_map[gid]["current_amount"] + amt, 2)
+                gc = goal_map[gid].get("currency", base_ccy)
+                goal_map[gid]["current_amount"] = round_ccy(
+                    goal_map[gid]["current_amount"] + convert_amount(amt, tx_ccy, gc, rates), gc
+                )
 
         elif t_type == "expense":
-            apply_out(src, amt)
+            apply_out(src, amt, tx_ccy)
 
         elif t_type == "transfer":
             if src and dst and src != dst:
-                apply_out(src, amt)
-                apply_in(dst, amt)
+                apply_out(src, amt, tx_ccy)
+                apply_in(dst, amt, tx_ccy)
 
         elif t_type == "debt_payment":
             if src:
-                apply_out(src, amt)
+                apply_out(src, amt, tx_ccy)
             debt = debt_map.get(did) if did else None
             if dst and dst != src:
-                apply_in(dst, amt)
+                apply_in(dst, amt, tx_ccy)
             elif debt and debt.get("linked_account_id") and debt["linked_account_id"] != src:
-                apply_in(debt["linked_account_id"], amt)
+                apply_in(debt["linked_account_id"], amt, tx_ccy)
             if not baked and debt:
-                debt["remaining_amount"] = round(max(0.0, debt["remaining_amount"] - amt), 2)
+                dc = debt.get("currency", base_ccy)
+                debt["remaining_amount"] = round_ccy(
+                    max(0.0, debt["remaining_amount"] - convert_amount(amt, tx_ccy, dc, rates)), dc
+                )
 
         elif t_type == "goal_deposit":
             goal = goal_map.get(gid) if gid else None
             dest_acc = dst or (goal.get("linked_account_id") if goal else None)
             if src and dest_acc and src != dest_acc:
-                apply_out(src, amt)
-                apply_in(dest_acc, amt)
+                apply_out(src, amt, tx_ccy)
+                apply_in(dest_acc, amt, tx_ccy)
             elif src and not dest_acc:
-                apply_out(src, amt)
+                apply_out(src, amt, tx_ccy)
             elif not src and dest_acc:
-                apply_in(dest_acc, amt)
+                apply_in(dest_acc, amt, tx_ccy)
             if not baked and goal:
-                goal["current_amount"] = round(goal["current_amount"] + amt, 2)
+                gc = goal.get("currency", base_ccy)
+                goal_map[gid]["current_amount"] = round_ccy(
+                    goal_map[gid]["current_amount"] + convert_amount(amt, tx_ccy, gc, rates), gc
+                )
 
     return state
 
 
-def finance_totals(state: dict[str, Any]) -> dict[str, float]:
-    """Compute Net Worth, Liquid Cash, Total Debt, and Total Goal Savings."""
+def finance_totals(state: dict[str, Any], usd_per_unit: dict[str, float] | None = None) -> dict[str, float]:
+    """Compute Net Worth, Liquid Cash, Crypto, Total Debt (single source of truth), and Total Goal Savings."""
+    rates = usd_per_unit or FALLBACK_USD_PER_UNIT
+    base_ccy = str(state.get("currency") or "AED").upper()
     accounts = state.get("accounts", [])
     debts = state.get("debts", [])
     goals = state.get("goals", [])
-    linked_debt_accs = {d.get("linked_account_id") for d in debts if d.get("linked_account_id")}
+    liab_acc_ids = {a.get("id") for a in accounts if a.get("type") in LIABILITY_TYPES and a.get("id")}
 
     assets = 0.0
     liquid_cash = 0.0
+    crypto_total = 0.0
     acc_liabilities = 0.0
     for a in accounts:
-        bal = _num(a.get("balance", 0))
+        ac = str(a.get("currency") or base_ccy).upper()
+        bal = convert_amount(_num(a.get("balance", 0)), ac, base_ccy, rates)
         a_type = a.get("type", "checking")
         if a_type in LIABILITY_TYPES:
-            if a.get("id") not in linked_debt_accs:
-                acc_liabilities += max(0.0, bal)
+            acc_liabilities += max(0.0, bal)
         else:
             if a.get("include_in_net_worth", True):
                 assets += bal
             if a_type in ("checking", "cash", "savings"):
                 liquid_cash += bal
+            elif a_type == "crypto":
+                crypto_total += bal
 
-    total_debt = sum(max(0.0, _num(d.get("remaining_amount", 0))) for d in debts) + acc_liabilities
-    total_goal_savings = sum(max(0.0, _num(g.get("current_amount", 0))) for g in goals if g.get("pillar") != "Income")
+    # Only include standalone debts NOT already represented by a credit/loan account.
+    standalone_debt = sum(
+        max(0.0, convert_amount(_num(d.get("remaining_amount", 0)), d.get("currency", base_ccy), base_ccy, rates))
+        for d in debts
+        if not d.get("linked_account_id") or d.get("linked_account_id") not in liab_acc_ids
+    )
+    total_debt = acc_liabilities + standalone_debt
+    total_goal_savings = sum(
+        max(0.0, convert_amount(_num(g.get("current_amount", 0)), g.get("currency", base_ccy), base_ccy, rates))
+        for g in goals
+        if g.get("pillar") != "Income"
+    )
     return {
-        "assets": round(assets, 2),
-        "liquid_cash": round(liquid_cash, 2),
-        "total_debt": round(total_debt, 2),
-        "net_worth": round(assets - total_debt, 2),
-        "total_goal_savings": round(total_goal_savings, 2),
+        "assets": round_ccy(assets, base_ccy),
+        "liquid_cash": round_ccy(liquid_cash, base_ccy),
+        "crypto_total": round_ccy(crypto_total, base_ccy),
+        "total_debt": round_ccy(total_debt, base_ccy),
+        "net_worth": round_ccy(assets - total_debt, base_ccy),
+        "total_goal_savings": round_ccy(total_goal_savings, base_ccy),
     }
 
 
-def validate_state(data: Any) -> dict[str, Any]:
+def validate_state(data: Any, usd_per_unit: dict[str, float] | None = None) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError("State must be a JSON object.")
-    s = migrate_state(data)
+    s = migrate_state(data, usd_per_unit)
     encoded = json.dumps(s, ensure_ascii=False)
     if len(encoded.encode("utf-8")) > MAX_STATE_BYTES:
         raise ValueError("State payload exceeds maximum allowed size.")
@@ -619,6 +663,12 @@ class Database:
                     action TEXT NOT NULL,
                     detail TEXT
                 );
+
+                CREATE TABLE IF NOT EXISTS fx_cache (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    data_json TEXT NOT NULL,
+                    fetched_at REAL NOT NULL
+                );
                 """
             )
             row = conn.execute("SELECT id, data_json FROM app_state WHERE id = 1").fetchone()
@@ -637,7 +687,25 @@ class Database:
                         (json.dumps(migrated, ensure_ascii=False), utc_now_iso()),
                     )
 
+    def get_fx_cache(self) -> tuple[dict[str, Any], float] | None:
+        with self._lock, self.connect() as conn:
+            row = conn.execute(
+                "SELECT data_json, fetched_at FROM fx_cache WHERE id = 1"
+            ).fetchone()
+            if not row:
+                return None
+            return json.loads(row["data_json"]), float(row["fetched_at"])
+
+    def save_fx_cache(self, payload: dict[str, Any], fetched_at: float) -> None:
+        with self._lock, self.connect() as conn:
+            conn.execute(
+                "INSERT INTO fx_cache (id, data_json, fetched_at) VALUES (1, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET data_json = excluded.data_json, fetched_at = excluded.fetched_at",
+                (json.dumps(payload, ensure_ascii=False), float(fetched_at)),
+            )
+
     def get_state(self) -> dict[str, Any]:
+        rates = get_cached_rates_map(self)
         with self._lock, self.connect() as conn:
             row = conn.execute(
                 "SELECT version, data_json, updated_at FROM app_state WHERE id = 1"
@@ -647,7 +715,7 @@ class Database:
                 row = conn.execute(
                     "SELECT version, data_json, updated_at FROM app_state WHERE id = 1"
                 ).fetchone()
-            state = migrate_state(json.loads(row["data_json"]))
+            state = migrate_state(json.loads(row["data_json"]), rates)
             return {
                 "version": row["version"],
                 "updated_at": row["updated_at"],
@@ -655,7 +723,8 @@ class Database:
             }
 
     def save_state(self, new_state: dict[str, Any], expected_version: int) -> dict[str, Any]:
-        validated = validate_state(new_state)
+        rates = get_cached_rates_map(self)
+        validated = validate_state(new_state, rates)
         encoded = json.dumps(validated, ensure_ascii=False)
         now = utc_now_iso()
         with self._lock, self.connect() as conn:
@@ -671,7 +740,7 @@ class Database:
                 raise ConflictError(
                     latest["version"],
                     latest["updated_at"],
-                    migrate_state(json.loads(latest["data_json"])),
+                    migrate_state(json.loads(latest["data_json"]), rates),
                 )
             return {
                 "version": expected_version + 1,
@@ -683,6 +752,7 @@ class Database:
         self, mutator: Callable[[dict[str, Any], int], tuple[dict[str, Any], Any]]
     ) -> tuple[dict[str, Any], Any]:
         """Atomically read, migrate, mutate, validate, recompute, and persist app_state under RLock."""
+        rates = get_cached_rates_map(self)
         with self._lock, self.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
@@ -690,9 +760,9 @@ class Database:
             ).fetchone()
             current_version = row["version"]
             current_raw = row["data_json"]
-            current_state = migrate_state(json.loads(current_raw))
+            current_state = migrate_state(json.loads(current_raw), rates)
             updated_state, extra = mutator(copy.deepcopy(current_state), current_version)
-            validated = validate_state(updated_state)
+            validated = validate_state(updated_state, rates)
             new_raw = json.dumps(validated, ensure_ascii=False)
             # Do not bump version or rewrite SQLite when nothing actually changed.
             if new_raw == current_raw or validated == current_state:
