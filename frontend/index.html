@@ -389,7 +389,7 @@
       <input type="hidden" id="acc-id" />
       <div class="field"><label for="acc-name">Account Name</label><input id="acc-name" class="input" required maxlength="60" placeholder="e.g., ADCB Checking, Botim BNPL, Germany Vault" /></div>
       <div class="form-2">
-        <div class="field"><label for="acc-type">Type</label><select id="acc-type" class="select"><option value="checking">Checking Bank</option><option value="cash">Cash Wallet</option><option value="savings">Savings / Vault</option><option value="investment">Investment</option><option value="crypto">Crypto Wallet</option><option value="credit">Credit Card (owed)</option><option value="loan">Loan / BNPL (owed)</option><option value="rent">Rental Agency / Rent (owed)</option><option value="business_license">Business License / Gov (owed)</option></select></div>
+        <div class="field"><label for="acc-type">Type</label><select id="acc-type" class="select"><option value="checking">Checking Bank</option><option value="cash">Cash Wallet</option><option value="savings">Savings / Vault</option><option value="investment">Investment</option><option value="crypto">Crypto Wallet</option><option value="credit">Credit Card (owed)</option><option value="loan">Loan / BNPL (owed)</option><option value="bills_owed">Bills (owed)</option><option value="personal_owed">Personal Owed</option><option value="other_owed">Other Owed</option></select></div>
         <div class="field"><label id="acc-inst-label" for="acc-inst">Institution</label><input id="acc-inst" class="input" maxlength="60" placeholder="Optional" /></div>
         <div class="field"><label for="acc-balance">Current Balance</label><input id="acc-balance" class="input tabular" type="number" step="any" required value="0" /></div>
         <div class="field"><label for="acc-ccy">Currency</label><select id="acc-ccy" class="select"><optgroup label="Fiat"><option>AED</option><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option></optgroup><optgroup label="Crypto"><option>USDT</option><option>USDC</option><option>BTC</option><option>ETH</option><option>SOL</option></optgroup></select></div>
@@ -577,8 +577,8 @@
         "Life / Fun":    { color: "#38bdf8", glow: "rgba(56,189,248,0.5)", cat: "rest" },
       };
       const CAT_TO_PILLAR = { deep: "Germany Fund", admin: "German / Docs", health: "Health", money: "Debt Payoff", life: "Life / Fun", rest: "Life / Fun" };
-      const LIABILITY_TYPES = new Set(["credit", "loan", "rent", "business_license"]);
-      const LIAB_LABELS = { credit: "Credit Card", loan: "Loan / BNPL", rent: "Rent", business_license: "Business" };
+      const LIABILITY_TYPES = new Set(["credit", "loan", "bills_owed", "personal_owed", "other_owed"]);
+      const LIAB_LABELS = { credit: "Credit Card", loan: "Loan / BNPL", bills_owed: "Bill", personal_owed: "Personal", other_owed: "Other" };
       const FIAT_CCYS = ["AED", "INR", "USD", "EUR", "GBP"];
       const CRYPTO_CCYS = ["USDT", "USDC", "BTC", "ETH", "SOL"];
       const COIN_8 = new Set(["BTC", "ETH", "SOL"]);
@@ -775,6 +775,8 @@
         state.top3_by_day ||= {}; state.journals ||= {}; state.brain_dump ||= [];
         state.focus_blocks ||= {}; state.checkins ||= {}; state.year_milestones ||= {};
         state.accounts ||= []; state.goals ||= []; state.debts ||= []; state.recurring ||= [];
+        const legacyMap = { rent: "bills_owed", business_license: "other_owed" };
+        for (const a of state.accounts) if (legacyMap[a?.type]) a.type = legacyMap[a.type];
         state.categories ||= ["Salary","Client Work","Side Hustle","Rent","Food","Transport","Utilities","Subscriptions","Visa/Docs","Health","Fun","Debt Payment","Savings","Transfer","Other"];
         state.balance ||= { week_target: {}, week_actual: {} };
         state.balance.scores ||= { "Income": 7, "Debt Payoff": 7, "Germany Fund": 7, "German / Docs": 6, "Health": 6, "Life / Fun": 5 };
@@ -1519,7 +1521,7 @@
         const dPct = totals.totalDebtOrig>0 ? Math.min(100, Math.round(((totals.totalDebtOrig-totals.totalDebt)/totals.totalDebtOrig)*100)) : 0;
         const gPct = totals.totalGoalTarget>0 ? Math.min(100, Math.round((totals.totalGoalSaved/totals.totalGoalTarget)*100)) : 0;
         return `
-          <div class="row-between wrap" style="margin-bottom:16px;"><div><h1 class="h1" style="font-size:28px;">2027 Goals & Debts</h1><p class="sub">Debts sync live from your Credit Card, Loan, Rent &amp; Business accounts in Money — zero double entry.</p></div><div class="row wrap">${fxChipHtml()}${currBarHtml()}<button class="btn btn-amber" data-act="add-debt" type="button">+ Add Debt</button><button class="btn btn-rose" data-act="add-goal" type="button">+ Add Goal</button></div></div>
+          <div class="row-between wrap" style="margin-bottom:16px;"><div><h1 class="h1" style="font-size:28px;">2027 Goals & Debts</h1><p class="sub">Debts sync live from your Credit Card, Loan, Bills, Personal &amp; Other owed accounts in Money.</p></div><div class="row wrap">${fxChipHtml()}${currBarHtml()}<button class="btn btn-amber" data-act="add-debt" type="button">+ Add Debt</button><button class="btn btn-rose" data-act="add-goal" type="button">+ Add Goal</button></div></div>
           <div class="grid-2" style="margin-bottom:20px;">
             <div class="glass-card pad"><div class="row-between"><span style="font-size:12px;font-weight:700;color:#fcd34d;">Total Remaining Debt</span><span class="subtle tabular">${dPct}% cleared</span></div><div class="tabular" style="font-size:30px;font-weight:800;margin-top:6px;">${fmtMoney(totals.totalDebt,ccy)}</div><div class="bar-track" style="height:8px;margin-top:10px;"><div class="bar-fill" style="width:${dPct}%;background:linear-gradient(90deg,var(--amber),var(--emerald));"></div></div></div>
             <div class="glass-card pad"><div class="row-between"><span style="font-size:12px;font-weight:700;color:#fda4af;">Total Goal Savings</span><span class="subtle tabular">${gPct}% saved</span></div><div class="tabular" style="font-size:30px;font-weight:800;margin-top:6px;">${fmtMoney(totals.totalGoalSaved,ccy)}</div><div class="bar-track" style="height:8px;margin-top:10px;"><div class="bar-fill" style="width:${gPct}%;background:linear-gradient(90deg,var(--rose),var(--violet));"></div></div></div>
@@ -1530,10 +1532,12 @@
             const days=Math.max(1,daysBetween(todayIso(),d.target_date||"2027-06-30"));
             const equiv = d.currency !== ccy ? ` <span class="subtle tabular" style="font-size:11px;font-weight:500;">≈ ${fmtMoney(convertAmt(rem, d.currency, ccy), ccy)}</span>` : "";
             const isAcc = d.source === "account";
-            const typeBadge = d.acc_type === "rent"
-              ? `<span class="chip-tag" style="background:rgba(244,63,94,0.2);color:#fda4af;font-weight:700;">Rent</span>`
-              : d.acc_type === "business_license"
-              ? `<span class="chip-tag" style="background:rgba(139,92,246,0.24);color:#ddd6fe;font-weight:700;">Business</span>`
+            const typeBadge = d.acc_type === "bills_owed"
+              ? `<span class="chip-tag" style="background:rgba(244,63,94,0.2);color:#fda4af;font-weight:700;">Bill</span>`
+              : d.acc_type === "personal_owed"
+              ? `<span class="chip-tag" style="background:rgba(56,189,248,0.2);color:#7dd3fc;font-weight:700;">Personal</span>`
+              : d.acc_type === "other_owed"
+              ? `<span class="chip-tag" style="background:rgba(139,92,246,0.24);color:#ddd6fe;font-weight:700;">Other</span>`
               : (isAcc ? `<span class="chip-tag">Live from Money</span>` : `<span class="chip-tag">Standalone</span>`);
             return `<div class="glass-card pad" style="display:flex;flex-direction:column;gap:12px;"><div class="row-between"><div><div class="row wrap" style="gap:6px;"><strong style="font-size:17px;">${esc(d.title)}</strong>${typeBadge}${d.pending_count?`<span class="chip-tag" style="background:rgba(244,63,94,0.2);color:#fda4af;">${d.pending_count} pending</span>`:(d.due_day?`<span class="chip-tag" style="background:rgba(245,158,11,0.2);color:#fcd34d;">Due ${d.due_day}th</span>`:"")}</div><div class="subtle">Target: ${esc(d.target_date)}${d.apr?` · ${d.apr}% APR`:""}${d.min_payment?` · Min: ${fmtMoney(d.min_payment,d.currency)}/mo`:""}</div></div><div class="row" style="gap:4px;"><button class="btn-ghost" data-act="${isAcc?"edit-acc":"edit-debt"}" data-id="${esc(d.id)}" type="button" style="border:none;cursor:pointer;" title="Edit payoff metadata">✎</button>${isAcc?"":`<button class="btn-ghost" data-act="del-debt" data-id="${esc(d.id)}" type="button" style="border:none;cursor:pointer;">✕</button>`}</div></div><div><div class="row-between wrap" style="font-size:12px;margin-bottom:5px;"><span class="muted tabular">${fmtMoney(paid,d.currency)} paid (${pct}%)</span><strong class="tabular" style="color:#fcd34d;">${fmtMoney(rem,d.currency)} left${equiv}</strong></div><div class="bar-track" style="height:8px;"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--amber),var(--emerald));"></div></div></div><div style="display:flex;flex-direction:column;gap:5px;"><div class="step-row"><span class="muted">Monthly pace</span><strong class="tabular">${fmtMoney(rem/Math.max(1,days/30.44),d.currency)}</strong></div><div class="step-row" style="background:var(--amber);color:#0c0a0f;"><strong>Weekly action</strong><strong class="tabular">${fmtMoney(rem/Math.max(1,days/7),d.currency)}</strong></div></div><button class="btn btn-amber btn-sq" style="width:100%;" data-act="${isAcc?"pay-debt-acc":"pay-debt"}" data-id="${esc(d.id)}" type="button">Record Payment</button></div>`;
           }).join("")||`<div class="glass-card pad subtle">No active debts — click "+ Add Debt" to add a Loan / Credit Card account.</div>`}</div>
@@ -1548,8 +1552,9 @@
           { label: "Savings Vaults", types: ["savings","investment"], color: "#f43f5e" },
           { label: "CRYPTO WALLETS", types: ["crypto"], color: "#38bdf8" },
           { label: "Credit Cards & Loans", types: ["credit","loan"], color: "#f59e0b" },
-          { label: "RENT & LANDLORD", types: ["rent"], color: "#f43f5e" },
-          { label: "BUSINESS & LICENSES", types: ["business_license"], color: "#8b5cf6" },
+          { label: "BILLS OWED", types: ["bills_owed"], color: "#f43f5e" },
+          { label: "PERSONAL OWED", types: ["personal_owed"], color: "#38bdf8" },
+          { label: "OTHER OWED", types: ["other_owed"], color: "#8b5cf6" },
         ];
         const accHtml = groups.map((grp) => {
           const list = (state.accounts||[]).filter((a)=>grp.types.includes(a.type));

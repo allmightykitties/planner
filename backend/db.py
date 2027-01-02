@@ -24,8 +24,20 @@ BALANCE_KEYS = (
     "transit",
 )
 
-ACCOUNT_TYPES = ("checking", "savings", "cash", "credit", "loan", "rent", "business_license", "investment", "crypto")
-LIABILITY_TYPES = {"credit", "loan", "rent", "business_license"}
+ACCOUNT_TYPES = (
+    "checking",
+    "savings",
+    "cash",
+    "credit",
+    "loan",
+    "bills_owed",
+    "personal_owed",
+    "other_owed",
+    "investment",
+    "crypto",
+)
+LIABILITY_TYPES = {"credit", "loan", "bills_owed", "personal_owed", "other_owed"}
+LEGACY_ACCOUNT_TYPE_MAP = {"rent": "bills_owed", "business_license": "other_owed"}
 TX_TYPES = ("income", "expense", "transfer", "debt_payment", "goal_deposit")
 RECURRING_FREQS = ("one_off", "weekly", "monthly", "yearly")
 BILL_SCOPES = ("personal", "business")
@@ -230,7 +242,8 @@ def migrate_state(raw: Any, usd_per_unit: dict[str, float] | None = None) -> dic
     if not isinstance(s.get("accounts"), list):
         s["accounts"] = []
     for acc in s["accounts"]:
-        acc.setdefault("type", "checking")
+        raw_type = acc.get("type") or "checking"
+        acc["type"] = LEGACY_ACCOUNT_TYPE_MAP.get(raw_type, raw_type)
         acc["currency"] = str(acc.get("currency") or base_ccy).upper()
         if "opening_balance" not in acc:
             acc["opening_balance"] = round_ccy(_num(acc.get("balance", 0)), acc["currency"])
