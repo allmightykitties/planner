@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import logging
 import re
 import secrets
 from datetime import datetime, timedelta
@@ -13,9 +14,12 @@ from backend.config import Settings
 from backend.db import BALANCE_KEYS, LIABILITY_TYPES, migrate_state, recompute_finance
 from backend.fx import ALL_CURRENCIES, COIN_DECIMALS_8, round_ccy
 
+logger = logging.getLogger("planner.ai_capture")
+
 VALID_TASK_CATEGORIES = {"deep", "admin", "health", "money", "life", "rest"}
 VALID_TX_TYPES = {"income", "expense", "transfer", "debt_payment", "goal_deposit"}
 VALID_CURRENCIES = set(ALL_CURRENCIES)
+CurrencyCode = Literal["AED", "INR", "USD", "EUR", "GBP", "USDT", "USDC", "BTC", "ETH", "SOL"]
 
 SENSITIVE_KEYWORDS = re.compile(
     r"\b(debt|loan|credit|card|salary|paycheck|bank|rent|tax|visa|medical|doctor|therapy|"
@@ -52,7 +56,7 @@ class CaptureAction(BaseModel):
         description="Why the money moved or short transaction description (e.g. 'groceries at Carrefour').",
     )
     amount: float | None = Field(default=None, description="Positive numeric money or crypto amount.")
-    currency: str | None = Field(
+    currency: CurrencyCode | None = Field(
         default=None,
         description="Currency/ticker code: fiat (AED, INR, USD, EUR, GBP) or crypto (USDT, USDC, BTC, ETH, SOL).",
     )
@@ -88,6 +92,10 @@ class CapturePlan(BaseModel):
 
 class CaptureError(RuntimeError):
     """User-safe Magic Capture error."""
+
+
+class CaptureTimeoutError(CaptureError):
+    """Gemini request timed out before Cloudflare's gateway limit."""
 
 
 def _is_valid_date(val: str | None) -> bool:
@@ -149,6 +157,23 @@ def _build_system_instruction(state: dict[str, Any], now_local: datetime) -> str
     )
 
 
+def _friendly_gemini_error(exc: Exception, model: str) -> str:
+    msg = str(exc)
+    low = msg.lower()
+    code = getattr(exc, "code", None)
+    status = str(getattr(exc, "status", "") or "").upper()
+    if code in (401, 403) or "api_key" in low or "api key" in low or "permission_denied" in status or "unauthenticated" in status:
+        return "Gemini API key is invalid or unauthorized. Check GEMINI_API_KEY in .env."
+    if code == 429 or "resource_exhausted" in status or "quota" in low or "rate limit" in low:
+        return "Gemini rate limit or quota exceeded. Wait a moment and try again."
+    if code == 404 or "not_found" in status or "not found" in low or "deprecated" in low or "no longer available" in low:
+        return f"Gemini model '{model}' is unavailable or deprecated. Set GEMINI_MODEL=gemini-3.5-flash-lite."
+    if "timeout" in low or "timed out" in low or "deadline_exceeded" in status:
+        return "Gemini request timed out. Try again with a shorter note."
+    suffix = f"HTTP {code}" if code else type(exc).__name__
+    return f"Gemini model error ({suffix}). Check server logs for details."
+
+
 def _parse_sync(settings: Settings, text: str, state: dict[str, Any], now_local: datetime) -> CapturePlan:
     if not settings.gemini_api_key:
         raise CaptureError("GEMINI_API_KEY is not configured on the server.")
@@ -164,29 +189,45 @@ def _parse_sync(settings: Settings, text: str, state: dict[str, Any], now_local:
     except ImportError as exc:
         raise CaptureError("google-genai SDK is not installed.") from exc
 
-    client = genai.Client(api_key=settings.gemini_api_key)
+    model = settings.gemini_model or "gemini-3.5-flash-lite"
+    client = genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(
+            timeout=20_000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
+    )
     system_instruction = _build_system_instruction(state, now_local)
+    cfg_kwargs: dict[str, Any] = {
+        "system_instruction": system_instruction,
+        "temperature": 0.1,
+        "response_mime_type": "application/json",
+        "response_json_schema": CapturePlan.model_json_schema(),
+    }
+    if "flash-lite" in model or "3." in model:
+        cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_level="minimal")
     try:
         response = client.models.generate_content(
-            model=settings.gemini_model,
+            model=model,
             contents=cleaned,
-            config=types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                temperature=0.1,
-                response_mime_type="application/json",
-                response_json_schema=CapturePlan.model_json_schema(),
-            ),
+            config=types.GenerateContentConfig(**cfg_kwargs),
         )
     except Exception as exc:
-        raise CaptureError(f"Gemini request failed: {type(exc).__name__}") from exc
+        logger.exception("Gemini Magic Capture failed (model=%s)", model)
+        friendly = _friendly_gemini_error(exc, model)
+        if "timed out" in friendly.lower():
+            raise CaptureTimeoutError(friendly) from exc
+        raise CaptureError(friendly) from exc
 
     raw = getattr(response, "text", None) or ""
     if not raw:
-        raise CaptureError("Gemini returned an empty response.")
+        logger.error("Gemini Magic Capture returned empty text (model=%s)", model)
+        raise CaptureError("Gemini returned an empty response. Try rephrasing.")
     try:
         plan = CapturePlan.model_validate_json(raw)
     except Exception as exc:
-        raise CaptureError("Gemini output did not match the expected structure.") from exc
+        logger.exception("Gemini JSON validation failed (model=%s, raw=%r)", model, raw[:500])
+        raise CaptureError("Gemini returned invalid JSON for Magic Capture. Try rephrasing.") from exc
 
     plan.confidence = max(0.0, min(1.0, float(plan.confidence)))
     plan.actions = plan.actions[:12]
@@ -199,7 +240,16 @@ async def parse_capture(
     state: dict[str, Any],
     now_local: datetime,
 ) -> CapturePlan:
-    return await asyncio.to_thread(_parse_sync, settings, text, state, now_local)
+    try:
+        return await asyncio.wait_for(
+            asyncio.to_thread(_parse_sync, settings, text, state, now_local),
+            timeout=25.0,
+        )
+    except asyncio.TimeoutError as exc:
+        logger.error("Gemini Magic Capture exceeded 25s timeout (model=%s)", settings.gemini_model)
+        raise CaptureTimeoutError(
+            "Gemini request timed out after 25 seconds. Please try again with a shorter note."
+        ) from exc
 
 
 def _new_id(prefix: str) -> str:

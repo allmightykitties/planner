@@ -199,28 +199,33 @@ def default_state() -> dict[str, Any]:
 
 
 def migrate_state(raw: Any, usd_per_unit: dict[str, float] | None = None) -> dict[str, Any]:
-    """Upgrade legacy v1 app_state (dict goals, no accounts/debts/recurring) safely in place."""
+    """Upgrade legacy v1 app_state safely in place without ever re-seeding deleted data."""
     if not isinstance(raw, dict):
-        return default_state()
+        raise ValueError("Stored state must be a JSON object.")
     s = copy.deepcopy(raw)
     base_ccy = str(s.get("currency") or "AED").upper()
     s.setdefault("year", 2027)
     s["currency"] = base_ccy
     s.setdefault("focus_note", "")
     s.setdefault("tasks", [])
-    s.setdefault("habits", default_state()["habits"])
+    s.setdefault("habits", [])
     s.setdefault("habit_logs", {})
     s.setdefault("day_ratings", {})
     s.setdefault("reminders", [])
-    s.setdefault("balance", default_state()["balance"])
+    s.setdefault(
+        "balance",
+        {
+            "week_target": {k: 0 for k in BALANCE_KEYS},
+            "week_actual": {k: 0 for k in BALANCE_KEYS},
+            "notes": "",
+        },
+    )
 
-    if not isinstance(s.get("categories"), list) or not s["categories"]:
-        s["categories"] = list(DEFAULT_CATEGORIES)
+    if not isinstance(s.get("categories"), list):
+        s["categories"] = []
 
-    if not isinstance(s.get("accounts"), list) or not s["accounts"]:
-        s["accounts"] = copy.deepcopy(default_state()["accounts"])
-        for a in s["accounts"]:
-            a["currency"] = base_ccy
+    if not isinstance(s.get("accounts"), list):
+        s["accounts"] = []
     for acc in s["accounts"]:
         acc.setdefault("type", "checking")
         acc["currency"] = str(acc.get("currency") or base_ccy).upper()
@@ -331,7 +336,7 @@ def migrate_state(raw: Any, usd_per_unit: dict[str, float] | None = None) -> dic
             legacy_goal_map["income"] = "goal-income"
         s["goals"] = migrated_goals
     elif not isinstance(raw_goals, list):
-        s["goals"] = copy.deepcopy(default_state()["goals"])
+        s["goals"] = []
 
     # Normalize goal & debt opening markers so recomputation never double-counts migrated totals.
     for g in s["goals"]:

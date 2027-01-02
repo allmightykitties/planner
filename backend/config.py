@@ -118,7 +118,7 @@ def load_settings(*, validate: bool = True) -> Settings:
         trust_cloudflare_access=_env_bool("TRUST_CLOUDFLARE_ACCESS", default=False),
         cf_access_allowed_email=os.environ.get("CF_ACCESS_ALLOWED_EMAIL", "").strip().lower(),
         gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
-        gemini_model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+        gemini_model=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
         telegram_bot_token=tg_token,
         telegram_allowed_user_id=tg_uid,
         daily_morning_hour=min(23, max(0, _env_int("DAILY_MORNING_HOUR", 8))),

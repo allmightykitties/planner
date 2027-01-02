@@ -11,7 +11,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend.ai_capture import CaptureError, apply_capture_actions, parse_capture, undo_capture_on_state
+from backend.ai_capture import (
+    CaptureError,
+    CaptureTimeoutError,
+    apply_capture_actions,
+    parse_capture,
+    undo_capture_on_state,
+)
 from backend.auth import (
     check_cloudflare_access,
     check_origin,
@@ -197,6 +203,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         now_local = datetime.now(cfg.timezone)
         try:
             plan = await parse_capture(cfg, payload.text, state, now_local)
+        except CaptureTimeoutError as exc:
+            raise HTTPException(status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail=str(exc)) from exc
         except CaptureError as exc:
             raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
         cap_id = f"cap-{secrets.token_hex(6)}"

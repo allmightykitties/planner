@@ -572,7 +572,7 @@
         source: "fallback",
         updated_at: "",
       };
-      let csrfToken = "", state = null, lastSyncedState = null, version = 1, captures = [];
+      let csrfToken = "", state = null, stateLoaded = false, lastSyncedState = null, version = 1, captures = [];
       let activeTab = "today", selectedDate = "", editingYearKey = null, currentTxType = "expense";
       let saveTimer = null, savingInFlight = false, saveDirty = false, activeSavePromise = null;
       let toastTimer = null, toastCb = null, timerInt = null, timerSec = 0, orbTimer = null;
@@ -788,13 +788,18 @@
         const res = await fetch(path, { method, credentials: "same-origin", headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
         if (res.status === 401 && path !== "/api/auth/login") { showLogin(); throw new Error("Session expired."); }
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) { const e = new Error(data.detail || `Request failed (${res.status})`); e.status = res.status; throw e; }
+        if (!res.ok) {
+          const fallback = (res.status === 524 || res.status === 504)
+            ? `AI request timed out (${res.status}). Please try again.`
+            : `Request failed (${res.status})`;
+          const e = new Error(data.detail || fallback); e.status = res.status; throw e;
+        }
         return data;
       }
 
       function showLogin(msg = "") {
         cancelPendingSave();
-        clearInterval(orbTimer); clearInterval(timerInt); timerInt = null; state = null; lastSyncedState = null; csrfToken = "";
+        clearInterval(orbTimer); clearInterval(timerInt); timerInt = null; state = null; stateLoaded = false; lastSyncedState = null; csrfToken = "";
         $("app-view").classList.add("hidden"); $("login-view").classList.remove("hidden");
         $("totp-field").classList.toggle("hidden", !meta.totp_required);
         $("login-error").classList.toggle("hidden", !msg); if (msg) $("login-error").textContent = msg;
@@ -916,12 +921,14 @@
       }
       async function loadState() {
         await settleInFlightSave();
+        stateLoaded = false;
         const snap = await api("/api/state");
         captures = snap.captures || [];
         applyServerState(snap);
+        stateLoaded = true;
       }
       function queueSave(immediate = false) {
-        if (!state) return;
+        if (!stateLoaded || !state) return;
         recomputeFinance();
         saveDirty = true;
         clearTimeout(saveTimer); saveTimer = null;
@@ -931,7 +938,7 @@
         else saveTimer = setTimeout(flushSave, 400);
       }
       async function flushSave() {
-        if (!state || savingInFlight) return;
+        if (!stateLoaded || !state || savingInFlight) return;
         clearTimeout(saveTimer); saveTimer = null;
         savingInFlight = true;
         activeSavePromise = (async () => {
@@ -999,7 +1006,7 @@
       }
       $("reload-latest").addEventListener("click", async () => { await loadState(); render(); showToast("Reloaded latest state"); });
       $("overwrite-mine").addEventListener("click", async () => {
-        if (!state) return;
+        if (!stateLoaded || !state) return;
         await settleInFlightSave();
         try {
           const fresh = await api("/api/state");

@@ -5,7 +5,7 @@ Self-hosted, single-owner **2027 Life & Money Mission-Control** dashboard design
 ## Stack & Features
 - **FastAPI + SQLite (WAL)** with optimistic concurrency, audit log, and scheduled daily online backups.
 - **Single-owner auth**: Argon2id password hashing, optional TOTP 2FA, HttpOnly `SameSite=Strict` session cookies (hashed tokens in SQLite), CSRF header + Origin check, persistent login rate limiting, and optional Cloudflare Access email double-check.
-- **Magic Capture (`⌘K` / `Ctrl+K`)**: `google-genai` SDK (`gemini-2.5-flash`) with structured JSON output (`response_json_schema`), preview chips, one-tap Confirm, and Undo (snapshot restore or surgical inverse patch).
+- **Magic Capture (`⌘K` / `Ctrl+K`)**: `google-genai` SDK (`gemini-3.5-flash-lite`) with structured JSON output (`response_json_schema`), preview chips, one-tap Confirm, and Undo (snapshot restore or surgical inverse patch).
 - **Private Telegram bot + APScheduler**: locked strictly to `TELEGRAM_ALLOWED_USER_ID` in private chats for free-text Magic Capture (`Confirm` / `Cancel` / `Undo` inline buttons), `/today`, `/goals`, `/undo`, `/backup`, morning/evening briefs, and custom reminders.
 - **Private `.ics` calendar feed**: token-gated (`/cal/<token>.ics`) with **non-sensitive titles only** (amounts, notes, `private` tasks, `money` tasks, and sensitive keywords are redacted automatically).
 - **Installable PWA**: dark theme, standalone display, safe-area insets, service worker caching only the app shell (never `/api/*` or `/cal/*`).
@@ -33,7 +33,7 @@ docker compose run --rm planner python -m backend.auth
 Wrap `OWNER_PASSWORD_HASH` in **single quotes** inside `.env` so Docker Compose does not interpolate `$` signs.
 
 Optional keys in `.env`:
-- `GEMINI_API_KEY`: enables Magic Capture in both web and Telegram (model defaults to `gemini-2.5-flash`).
+- `GEMINI_API_KEY`: enables Magic Capture in both web and Telegram (model defaults to `gemini-3.5-flash-lite`).
 - `TELEGRAM_BOT_TOKEN` + `TELEGRAM_ALLOWED_USER_ID`: **both** are required to start the bot. Create the bot with `@BotFather` and get your numeric Telegram user ID with `@userinfobot`.
 - `ICS_FEED_TOKEN`: minimum 24 random characters; leave blank to disable `/cal/*.ics` (`404`).
 - `TRUST_CLOUDFLARE_ACCESS=true` + `CF_ACCESS_ALLOWED_EMAIL=you@example.com`: extra check confirming the Cloudflare Access header matches your email.
