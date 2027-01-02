@@ -276,12 +276,16 @@
     .tile-dot { position: absolute; bottom: 2px; right: 2px; width: 4px; height: 4px; border-radius: 50%; }
 
     /* Ledger & Segmented Type Bar */
-    .ledger-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+    .ledger-filters { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(130px, 1fr) minmax(150px, 1.2fr); gap: 8px; }
+    .ledger-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .ledger-summary { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 10px; border-radius: 999px; background: #0C0F14; border: 1px solid var(--glass-border); font-size: 11px; font-weight: 600; }
     .ledger-scroll { overflow-x: auto; }
-    .ledger-table { width: 100%; border-collapse: collapse; min-width: 600px; font-size: 12px; text-align: left; }
+    .ledger-table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: 12px; text-align: left; }
     .ledger-table th { padding: 7px 10px 7px 0; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle); font-weight: 600; border-bottom: 1px solid var(--glass-border); }
     .ledger-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid rgba(255,255,255,0.045); }
     .ledger-table tr:hover td { background: rgba(255,255,255,0.025); }
+    .ledger-table tr.month-divider td { padding: 6px 10px; background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .ledger-table tr.month-divider:hover td { background: rgba(255,255,255,0.03); }
     .tx-type-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 3px; border-radius: 10px; background: #0C0F14; border: 1px solid var(--glass-border); }
     .tx-type-btn { padding: 6px 4px; border-radius: 7px; border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; }
     .tx-type-btn.active { background: var(--text); color: #090B0E; }
@@ -301,6 +305,14 @@
     .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(5,7,10,0.78); backdrop-filter: blur(8px); display: grid; place-items: start center; padding: calc(46px + var(--safe-top)) 14px 24px; overflow-y: auto; }
     .modal-card { width: 100%; max-width: 560px; padding: 20px; background: var(--surface-elev); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
     .modal-sm { max-width: 440px; }
+    .modal-lg { max-width: 680px; }
+    .settings-acc { border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; background: #0C0F14; overflow: hidden; }
+    .settings-acc > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; font-size: 12.5px; font-weight: 700; user-select: none; }
+    .settings-acc > summary::-webkit-details-marker { display: none; }
+    .settings-acc > summary::after { content: "▸"; font-size: 11px; color: var(--muted); transition: transform 140ms ease; }
+    .settings-acc[open] > summary::after { transform: rotate(90deg); }
+    .settings-acc[open] > summary { border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .settings-acc-body { padding: 11px 12px; display: flex; flex-direction: column; gap: 9px; }
     .toast { position: fixed; bottom: calc(18px + var(--safe-bottom)); right: 18px; z-index: 80; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--text); color: #090B0E; font-size: 12px; font-weight: 600; box-shadow: 0 18px 44px rgba(0,0,0,0.6); max-width: min(92vw, 440px); }
     .toast-undo { background: #090B0E; color: var(--text); border: none; border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
 
@@ -499,7 +511,7 @@
   </div>
 
   <!-- BILLS & RENEWALS MODAL -->
-  <div id="recurring-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Bill or Renewal Editor">
+  <div id="recurring-modal" class="modal-backdrop hidden" style="z-index:70;" role="dialog" aria-modal="true" aria-label="Bill or Renewal Editor">
     <form id="recurring-form" class="modal-card modal-sm">
       <div class="row-between" style="margin-bottom:12px;"><strong id="rec-modal-title" style="font-size:17px;">Add Bill / Renewal</strong><button class="btn btn-icon btn-sm" data-close="recurring-modal" type="button">✕</button></div>
       <input type="hidden" id="rec-id" />
@@ -524,7 +536,7 @@
   </div>
 
   <!-- MARK BILL PAID ACCOUNT PICKER MODAL -->
-  <div id="pay-bill-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pay Bill">
+  <div id="pay-bill-modal" class="modal-backdrop hidden" style="z-index:70;" role="dialog" aria-modal="true" aria-label="Pay Bill">
     <form id="pay-bill-form" class="modal-card modal-sm">
       <div class="row-between" style="margin-bottom:10px;"><strong style="font-size:17px;">Mark Bill Paid</strong><button class="btn btn-icon btn-sm" data-close="pay-bill-modal" type="button">✕</button></div>
       <input type="hidden" id="pay-bill-id" />
@@ -563,9 +575,17 @@
 
   <!-- SETTINGS MODAL -->
   <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
-    <div class="modal-card modal-sm" style="display:flex;flex-direction:column;gap:12px;">
-      <div class="row-between"><strong style="font-size:17px;">Settings & Status</strong><button class="btn btn-icon btn-sm" data-close="settings-modal" type="button">✕</button></div>
+    <div class="modal-card modal-lg" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="row-between"><strong style="font-size:17px;">Settings &amp; Status</strong><button class="btn btn-icon btn-sm" data-close="settings-modal" type="button">✕</button></div>
       <div id="settings-features" style="display:flex;flex-direction:column;gap:7px;"></div>
+      <details id="settings-cats" class="settings-acc">
+        <summary><span class="row" style="gap:7px;">Categories <span id="settings-cats-count" class="chip-tag tabular">0</span></span></summary>
+        <div id="settings-cats-body" class="settings-acc-body"></div>
+      </details>
+      <details id="settings-bills" class="settings-acc">
+        <summary><span class="row" style="gap:7px;">Bills &amp; Renewals <span id="settings-bills-count" class="chip-tag tabular">0</span></span></summary>
+        <div id="settings-bills-body" class="settings-acc-body"></div>
+      </details>
       <div class="item-row" style="flex-direction:column;align-items:stretch;gap:8px;">
         <div style="font-size:12px;font-weight:700;">Apple Calendar Subscription (.ics)</div>
         <div class="subtle">Non-sensitive titles only — amounts, notes, and private tasks are redacted.</div>
@@ -610,6 +630,7 @@
       const CRYPTO_CCYS = ["USDT", "USDC", "BTC", "ETH", "SOL"];
       const COIN_8 = new Set(["BTC", "ETH", "SOL"]);
       const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      const MONTHS_LONG = ["January","February","March","April","May","June","July","August","September","October","November","December"];
       const WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
       const WEEKDAYS_MON = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
       const CCY_SYM = { AED: "AED ", EUR: "€", USD: "$", GBP: "£", INR: "₹", USDT: "USDT ", USDC: "USDC ", BTC: "₿", ETH: "Ξ", SOL: "SOL " };
@@ -625,7 +646,7 @@
       let activeTab = "today", selectedDate = "", editingYearKey = null, currentTxType = "expense";
       let saveTimer = null, savingInFlight = false, saveDirty = false, activeSavePromise = null;
       let toastTimer = null, toastCb = null, timerInt = null, timerSec = 0, orbTimer = null;
-      let ledgerFilters = { q: "", type: "", account: "" };
+      let ledgerFilters = { q: "", type: "", account: "", range: "all" };
       let billFilter = "all", debtFilter = "all", includeOverdueInNW = false;
       const cloneObj = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 
@@ -1440,6 +1461,7 @@
         host.innerHTML = `<section class="tab-panel">${fn()}</section>`;
         bindEvents(host);
         if (activeTab === "today") updateLiveOrb();
+        if (!$("settings-modal").classList.contains("hidden")) renderSettingsExtras();
       }
 
       function renderToday() {
@@ -1655,6 +1677,80 @@
           }).join("")||`<div class="glass-card pad subtle">No goals yet — click "+ Add Goal".</div>`}</div>`;
       }
 
+      function getBillsSummary() {
+        const base = state.currency || "AED", today = todayIso();
+        const allBills = (state.recurring || []).map((r) => ({ r, eff: billEffStatus(r, today), due: billDueDate(r) }));
+        const overdueBills = allBills.filter((x) => x.eff === "overdue" && x.r.type !== "income");
+        const overdueTotal = roundCcy(overdueBills.reduce((s, x) => s + convertAmt(x.r.amount, x.r.currency || base, base), 0), base);
+        return { base, today, allBills, overdueBills, overdueTotal };
+      }
+
+      function getFilteredLedger() {
+        const today = todayIso();
+        const monthPrefix = today.slice(0, 7);
+        const start30 = shiftDate(today, -29);
+        const q = ledgerFilters.q.toLowerCase().trim();
+        return (state.transactions || [])
+          .slice()
+          .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+          .filter((tx) => {
+            const d = tx.date || "";
+            if (ledgerFilters.range === "month" && !d.startsWith(monthPrefix)) return false;
+            if (ledgerFilters.range === "30d" && (d < start30 || d > today)) return false;
+            if (ledgerFilters.type && tx.type !== ledgerFilters.type) return false;
+            if (ledgerFilters.account && tx.account_id !== ledgerFilters.account && tx.to_account_id !== ledgerFilters.account) return false;
+            if (q && !`${tx.reason||""} ${tx.note||""} ${tx.category||""} ${tx.currency||""} ${tx.type}`.toLowerCase().includes(q)) return false;
+            return true;
+          });
+      }
+
+      function csvCell(v) {
+        let s = String(v ?? "");
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }
+
+      function exportLedgerCsv() {
+        const base = state.currency || "AED";
+        const rows = getFilteredLedger();
+        const header = ["Date", "Type", "Reason", "Category", "Account", "To Account", "Amount", "Currency", `Converted (${base})`];
+        const lines = [header.map(csvCell).join(",")];
+        for (const tx of rows) {
+          const srcAcc = accById(tx.account_id);
+          const dstAcc = tx.to_account_id ? accById(tx.to_account_id) : null;
+          const tc = String(tx.currency || base).toUpperCase();
+          const conv = roundCcy(convertAmt(tx.amount, tc, base), base);
+          lines.push([
+            csvCell(tx.date || ""),
+            csvCell(tx.type || ""),
+            csvCell(tx.reason || tx.note || ""),
+            csvCell(tx.category || ""),
+            csvCell(srcAcc?.name || ""),
+            csvCell(dstAcc?.name || ""),
+            String(num(tx.amount)),
+            csvCell(tc),
+            String(conv),
+          ].join(","));
+        }
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `planner-ledger-${ledgerFilters.range}-${todayIso()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Exported ${rows.length} row${rows.length === 1 ? "" : "s"}`);
+      }
+
+      function formatMonthLabel(ym) {
+        if (!/^\d{4}-\d{2}$/.test(ym)) return "Undated";
+        const [y, m] = ym.split("-");
+        const name = MONTHS_LONG[Number(m) - 1];
+        return name ? `${name} ${y}` : ym;
+      }
+
       function renderMoney() {
         const totals = computeTotals(), base = state.currency || "AED";
         const groups = [
@@ -1688,9 +1784,10 @@
               const txt = pending.length ? `${pending.length} pending · ${isOverdue ? "Overdue" : "Next"}: ${shortD}` : `${isOverdue ? "Overdue" : "Due"}: ${shortD}`;
               dueBadge = `<div class="row wrap" style="gap:5px;margin-top:2px;"><span class="chip-tag tabular" style="background:${bg};color:${fg};">${esc(txt)}</span>${nextPP ? `<button class="btn btn-emerald btn-sq btn-sm" style="padding:2px 7px;font-size:10px;" data-act="pay-pp" data-acc="${esc(a.id)}" data-pp="${esc(nextPP.id)}" type="button">Mark Paid</button>` : ""}</div>`;
             }
+            const payBtn = isL ? `<button class="btn btn-amber btn-sq btn-sm" style="padding:3px 9px;font-size:10.5px;flex-shrink:0;" data-act="pay-debt-acc" data-id="${esc(a.id)}" type="button">Pay</button>` : "";
             const typeLbl = LIAB_LABELS[a.type] || a.type;
             const subTxt = a.institution ? `${a.institution} · ${isCrypto ? ac : typeLbl}` : (isCrypto ? `Crypto · ${ac}` : typeLbl);
-            return `<div class="glass-card acc-card"><div class="row-between" style="gap:6px;"><div class="grow"><strong class="truncate" style="font-size:12.5px;display:block;">${esc(a.name)}</strong><span class="subtle">${esc(subTxt)}</span></div><div class="row" style="gap:1px;"><button class="btn-ghost" data-act="edit-acc" data-id="${esc(a.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✎</button><button class="btn-ghost" data-act="del-acc" data-id="${esc(a.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✕</button></div></div><div class="row wrap" style="align-items:baseline;gap:6px;"><span class="tabular" style="font-size:17.5px;font-weight:700;letter-spacing:-0.02em;color:${isL?"var(--sand)":isCrypto?"#7DD3FC":"var(--text)"};">${fmtMoney(a.balance,ac)}</span>${equivHtml}</div>${dueBadge}</div>`;
+            return `<div class="glass-card acc-card"><div class="row-between" style="gap:6px;"><div class="grow"><strong class="truncate" style="font-size:12.5px;display:block;">${esc(a.name)}</strong><span class="subtle">${esc(subTxt)}</span></div><div class="row" style="gap:1px;"><button class="btn-ghost" data-act="edit-acc" data-id="${esc(a.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✎</button><button class="btn-ghost" data-act="del-acc" data-id="${esc(a.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✕</button></div></div><div class="row-between wrap" style="align-items:center;gap:6px;"><div class="row wrap" style="align-items:baseline;gap:6px;min-width:0;"><span class="tabular" style="font-size:17.5px;font-weight:700;letter-spacing:-0.02em;color:${isL?"var(--sand)":isCrypto?"#7DD3FC":"var(--text)"};">${fmtMoney(a.balance,ac)}</span>${equivHtml}</div>${payBtn}</div>${dueBadge}</div>`;
           }).join("")}</div></div>`;
         }).join("");
 
@@ -1705,21 +1802,84 @@
           ? `<div class="debt-stack">${debtBuckets.map((b) => `<div class="debt-stack-seg" style="width:${(b.val / totals.totalDebt) * 100}%;background:${b.color};" title="${esc(b.lbl)}: ${esc(fmtMoney(b.val, base))}"></div>`).join("")}</div>`
           : `<div class="subtle">Cards, loans &amp; owed</div>`;
 
-        const q = ledgerFilters.q.toLowerCase().trim();
-        const filtered = (state.transactions||[]).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).filter((tx)=>{
-          if (ledgerFilters.type && tx.type !== ledgerFilters.type) return false;
-          if (ledgerFilters.account && tx.account_id !== ledgerFilters.account && tx.to_account_id !== ledgerFilters.account) return false;
-          if (q && !`${tx.reason||""} ${tx.note||""} ${tx.category||""} ${tx.currency||""} ${tx.type}`.toLowerCase().includes(q)) return false;
-          return true;
-        });
+        const { overdueBills, overdueTotal } = getBillsSummary();
+        const shownNW = includeOverdueInNW ? roundCcy(totals.netWorth - overdueTotal, base) : totals.netWorth;
+
+        const filtered = getFilteredLedger();
+        let sumIn = 0, sumOut = 0;
+        const ymCounts = new Map();
+        for (const tx of filtered) {
+          const tc = String(tx.currency || base).toUpperCase();
+          const cv = convertAmt(tx.amount, tc, base);
+          if (tx.type === "income") sumIn += cv;
+          else if (tx.type === "expense" || tx.type === "debt_payment") sumOut += cv;
+          const ym = /^\d{4}-\d{2}/.test(tx.date || "") ? tx.date.slice(0, 7) : "undated";
+          ymCounts.set(ym, (ymCounts.get(ym) || 0) + 1);
+        }
+        sumIn = roundCcy(sumIn, base);
+        sumOut = roundCcy(sumOut, base);
+        const sumNet = roundCcy(sumIn - sumOut, base);
+
         const typeColor = { income: "#2DD4A0", expense: "#F87171", transfer: "#818CF8", debt_payment: "#F5B74F", goal_deposit: "#38BDF8" };
         const signMap = { income: "+", expense: "-", transfer: "⇄ ", debt_payment: "-", goal_deposit: "→ " };
 
-        const today = todayIso();
-        const allBills = (state.recurring || []).map((r) => ({ r, eff: billEffStatus(r, today), due: billDueDate(r) }));
-        const overdueBills = allBills.filter((x) => x.eff === "overdue" && x.r.type !== "income");
-        const overdueTotal = roundCcy(overdueBills.reduce((s, x) => s + convertAmt(x.r.amount, x.r.currency || base, base), 0), base);
-        const shownNW = includeOverdueInNW ? roundCcy(totals.netWorth - overdueTotal, base) : totals.netWorth;
+        let prevYm = "";
+        const ledgerRowsHtml = filtered.map((tx) => {
+          const ym = /^\d{4}-\d{2}/.test(tx.date || "") ? tx.date.slice(0, 7) : "undated";
+          let divider = "";
+          if (ym !== prevYm) {
+            prevYm = ym;
+            const cnt = ymCounts.get(ym) || 0;
+            divider = `<tr class="month-divider"><td colspan="6"><div class="row-between"><span>${esc(formatMonthLabel(ym))}</span><span class="tabular" style="font-weight:500;letter-spacing:0;">${cnt} entr${cnt===1?"y":"ies"}</span></div></td></tr>`;
+          }
+          const srcAcc=accById(tx.account_id), f=srcAcc?.name||"—", t=tx.to_account_id?` → ${accById(tx.to_account_id)?.name||""}`:"";
+          const tc=String(tx.currency||base).toUpperCase(), ac=String(srcAcc?.currency||base).toUpperCase();
+          const subCcy = tc !== base ? base : (ac !== tc ? ac : "");
+          const equiv = subCcy ? `<div class="subtle tabular" style="font-size:10px;font-weight:500;">≈ ${fmtMoney(convertAmt(tx.amount, tc, subCcy), subCcy)}</div>` : "";
+          const col = typeColor[tx.type] || "#94A0B2";
+          return `${divider}<tr><td class="subtle tabular" style="white-space:nowrap;">${esc(tx.date)}</td><td style="font-weight:500;">${esc(tx.reason||tx.note||tx.category)}</td><td><span class="chip-tag"><span class="s-dot" style="background:${col};"></span>${esc(tx.category||tx.type)}</span></td><td class="subtle" style="white-space:nowrap;">${esc(f+t)}</td><td class="tabular" style="text-align:right;font-weight:600;color:${col};white-space:nowrap;">${signMap[tx.type]||""}${fmtMoney(tx.amount,tc)}${equiv}</td><td style="text-align:right;white-space:nowrap;"><button class="btn-ghost" data-act="edit-tx" data-id="${esc(tx.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✎</button><button class="btn-ghost" data-act="del-tx" data-id="${esc(tx.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✕</button></td></tr>`;
+        }).join("") || `<tr><td colspan="6" class="subtle" style="text-align:center;padding:22px;">No transactions match filters.</td></tr>`;
+
+        const billBtnLbl = overdueBills.length ? `Recurring (${overdueBills.length})` : "Recurring";
+
+        return `
+          <div class="row-between wrap" style="margin-bottom:14px;"><div><h1 class="h1">Money &amp; Accounts</h1><p class="sub">Live multi-currency balances from opening balances + ledger transactions.</p></div><div class="row wrap">${fxChipHtml()}${currBarHtml()}<button class="btn ${overdueBills.length?"btn-rose":"btn-sm"}" data-act="open-bills" type="button" title="Open Bills &amp; Renewals in Settings">${esc(billBtnLbl)}</button><button class="btn btn-violet" data-act="open-transfer" type="button">⇄ Transfer</button><button class="btn" data-act="add-acc" type="button">+ Add Account</button><button class="btn btn-emerald-solid" data-act="open-tx" type="button">+ Log Money</button></div></div>
+          <div class="grid-4" style="margin-bottom:14px;">
+            <div class="glass-card pad-sm"><div class="subtle">Net Worth</div><div class="kpi-num" style="margin-top:3px;">${fmtMoney(shownNW)}</div><div class="subtle">${includeOverdueInNW&&overdueTotal>0?`After ${fmtMoney(overdueTotal)} overdue`:(totals.cryptoTotal>0?`Incl. ${fmtMoney(totals.cryptoTotal)} crypto`:"Assets minus debts")}</div></div>
+            <div class="glass-card pad-sm"><div class="subtle">Available Cash</div><div class="kpi-num" style="color:var(--mint);margin-top:3px;">${fmtMoney(totals.availCash)}</div><div class="subtle">Checking + Cash</div></div>
+            <div class="glass-card pad-sm"><div class="subtle">Savings / Vaults</div><div class="kpi-num" style="color:var(--ice);margin-top:3px;">${fmtMoney(totals.vaults)}</div><div class="subtle">Germany &amp; reserves</div></div>
+            <div class="glass-card pad-sm"><div class="subtle">Total Debt</div><div class="kpi-num" style="color:var(--sand);margin-top:3px;">${fmtMoney(totals.totalDebt)}</div>${debtStackHtml}</div>
+          </div>
+          ${accHtml}
+          <div class="glass-card pad" style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
+            <div class="row-between wrap" style="gap:8px;">
+              <div class="row" style="gap:10px;"><h2 class="card-h" style="font-size:14.5px;">Transaction Ledger</h2><span class="subtle tabular">${filtered.length} entr${filtered.length===1?"y":"ies"}</span></div>
+              <button class="btn btn-sm" data-act="export-csv" type="button" ${filtered.length?"":"disabled"}>Export CSV</button>
+            </div>
+            <div class="ledger-toolbar">
+              <div class="nav-pill-bar" style="padding:2px;">
+                ${[["month","This Month"],["30d","Last 30d"],["all","All"]].map(([k,lbl])=>`<button class="nav-tab ${ledgerFilters.range===k?"active":""}" style="padding:4px 10px;font-size:11px;" data-act="ledger-range" data-val="${k}" type="button">${lbl}</button>`).join("")}
+              </div>
+              <div class="ledger-summary tabular" title="Income vs Expenses &amp; Debt Payments (transfers &amp; goal deposits excluded)">
+                <span style="color:var(--mint);">In: +${fmtMoney(sumIn,base)}</span>
+                <span class="subtle">·</span>
+                <span style="color:var(--coral);">Out: -${fmtMoney(sumOut,base)}</span>
+                <span class="subtle">·</span>
+                <span style="color:${sumNet>=0?"var(--text)":"var(--coral)"};">Net: ${sumNet>0?"+":""}${fmtMoney(sumNet,base)}</span>
+              </div>
+            </div>
+            <div class="ledger-filters">
+              <input id="lf-q" class="input" value="${esc(ledgerFilters.q)}" placeholder="Search why, note, category…" />
+              <select id="lf-type" class="select"><option value="">All Types</option>${["income","expense","transfer","debt_payment","goal_deposit"].map((t)=>`<option value="${t}" ${ledgerFilters.type===t?"selected":""}>${t.replace("_"," ")}</option>`).join("")}</select>
+              <select id="lf-acc" class="select"><option value="">All Accounts</option>${(state.accounts||[]).map((a)=>`<option value="${esc(a.id)}" ${ledgerFilters.account===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select>
+            </div>
+            <div class="ledger-scroll"><table class="ledger-table"><thead><tr><th>Date</th><th>What / Why</th><th>Category</th><th>Account</th><th style="text-align:right;">Amount</th><th style="text-align:right;">Actions</th></tr></thead><tbody>${ledgerRowsHtml}</tbody></table></div>
+          </div>`;
+      }
+
+      function renderSettingsExtras() {
+        if (!state) return;
+        const { base, today, allBills, overdueBills, overdueTotal } = getBillsSummary();
         const visibleBills = allBills
           .filter(({ r, eff }) => {
             if (billFilter === "overdue") return eff === "overdue" && r.type !== "income";
@@ -1732,62 +1892,43 @@
             return (rank(a) - rank(b)) || (a.due || "9999-99-99").localeCompare(b.due || "9999-99-99");
           });
 
-        return `
-          <div class="row-between wrap" style="margin-bottom:14px;"><div><h1 class="h1">Money &amp; Accounts</h1><p class="sub">Live multi-currency balances from opening balances + ledger transactions.</p></div><div class="row wrap">${fxChipHtml()}${currBarHtml()}<button class="btn btn-violet" data-act="open-transfer" type="button">⇄ Transfer</button><button class="btn" data-act="add-acc" type="button">+ Add Account</button><button class="btn btn-emerald-solid" data-act="open-tx" type="button">+ Log Money</button></div></div>
-          <div class="grid-4" style="margin-bottom:14px;">
-            <div class="glass-card pad-sm"><div class="subtle">Net Worth</div><div class="kpi-num" style="margin-top:3px;">${fmtMoney(shownNW)}</div><div class="subtle">${includeOverdueInNW&&overdueTotal>0?`After ${fmtMoney(overdueTotal)} overdue`:(totals.cryptoTotal>0?`Incl. ${fmtMoney(totals.cryptoTotal)} crypto`:"Assets minus debts")}</div></div>
-            <div class="glass-card pad-sm"><div class="subtle">Available Cash</div><div class="kpi-num" style="color:var(--mint);margin-top:3px;">${fmtMoney(totals.availCash)}</div><div class="subtle">Checking + Cash</div></div>
-            <div class="glass-card pad-sm"><div class="subtle">Savings / Vaults</div><div class="kpi-num" style="color:var(--ice);margin-top:3px;">${fmtMoney(totals.vaults)}</div><div class="subtle">Germany &amp; reserves</div></div>
-            <div class="glass-card pad-sm"><div class="subtle">Total Debt</div><div class="kpi-num" style="color:var(--sand);margin-top:3px;">${fmtMoney(totals.totalDebt)}</div>${debtStackHtml}</div>
+        $("settings-cats-count").textContent = String((state.categories || []).length);
+        $("settings-bills-count").textContent = overdueBills.length ? `${allBills.length} · ${overdueBills.length} overdue` : String(allBills.length);
+
+        const catsHost = $("settings-cats-body");
+        catsHost.innerHTML = `<div class="row wrap" style="gap:5px;">${(state.categories||[]).map((c)=>`<span class="chip" style="padding:3px 9px;font-size:11px;">${esc(c)}<button class="btn-ghost" data-act="del-cat" data-val="${esc(c)}" type="button" style="border:none;cursor:pointer;padding:0 2px;">✕</button></span>`).join("") || `<span class="subtle">No categories yet.</span>`}</div>
+          <form id="cat-form" class="row"><input id="cat-input" class="input" maxlength="32" placeholder="Add category…" required /><button class="btn btn-sq btn-sm" type="submit">Add</button></form>`;
+
+        const billsHost = $("settings-bills-body");
+        billsHost.innerHTML = `
+          <div class="row-between wrap" style="gap:8px;">
+            <div class="nav-pill-bar" style="padding:2px;">
+              ${[["all","All"],["overdue",`Overdue${overdueBills.length?` (${overdueBills.length})`:""}`],["personal","Personal"],["business","Business"]].map(([k,lbl])=>`<button class="nav-tab ${billFilter===k?"active":""}" style="padding:3px 9px;font-size:10.5px;" data-act="bill-filter" data-val="${k}" type="button">${esc(lbl)}</button>`).join("")}
+            </div>
+            <div class="row wrap" style="gap:6px;">
+              ${overdueBills.length?`<span class="chip-tag tabular" style="background:var(--coral-bg);color:var(--coral);">Overdue: ${fmtMoney(overdueTotal,base)}</span>`:""}
+              <button class="btn btn-sm" data-act="add-rec" type="button">+ Add</button>
+            </div>
           </div>
-          ${accHtml}
-          <div class="bento" style="margin-top:12px;">
-            <div class="col-7 glass-card pad" style="display:flex;flex-direction:column;gap:10px;">
-              <div class="row-between"><h2 class="card-h" style="font-size:14.5px;">Transaction Ledger</h2><span class="subtle tabular">${filtered.length} entr${filtered.length===1?"y":"ies"}</span></div>
-              <div class="ledger-filters">
-                <input id="lf-q" class="input" value="${esc(ledgerFilters.q)}" placeholder="Search why, note, category…" />
-                <select id="lf-type" class="select"><option value="">All Types</option>${["income","expense","transfer","debt_payment","goal_deposit"].map((t)=>`<option value="${t}" ${ledgerFilters.type===t?"selected":""}>${t.replace("_"," ")}</option>`).join("")}</select>
-                <select id="lf-acc" class="select"><option value="">All Accounts</option>${(state.accounts||[]).map((a)=>`<option value="${esc(a.id)}" ${ledgerFilters.account===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select>
-              </div>
-              <div class="ledger-scroll"><table class="ledger-table"><thead><tr><th>Date</th><th>What / Why</th><th>Category</th><th>Account</th><th style="text-align:right;">Amount</th><th style="text-align:right;">Actions</th></tr></thead><tbody>
-                ${filtered.map((tx)=>{
-                  const srcAcc=accById(tx.account_id), f=srcAcc?.name||"—", t=tx.to_account_id?` → ${accById(tx.to_account_id)?.name||""}`:"";
-                  const tc=String(tx.currency||base).toUpperCase(), ac=String(srcAcc?.currency||base).toUpperCase();
-                  const subCcy = tc !== base ? base : (ac !== tc ? ac : "");
-                  const equiv = subCcy ? `<div class="subtle tabular" style="font-size:10px;font-weight:500;">≈ ${fmtMoney(convertAmt(tx.amount, tc, subCcy), subCcy)}</div>` : "";
-                  const col = typeColor[tx.type] || "#94A0B2";
-                  return `<tr><td class="subtle tabular" style="white-space:nowrap;">${esc(tx.date)}</td><td style="font-weight:500;">${esc(tx.reason||tx.note||tx.category)}</td><td><span class="chip-tag"><span class="s-dot" style="background:${col};"></span>${esc(tx.category||tx.type)}</span></td><td class="subtle" style="white-space:nowrap;">${esc(f+t)}</td><td class="tabular" style="text-align:right;font-weight:600;color:${col};white-space:nowrap;">${signMap[tx.type]||""}${fmtMoney(tx.amount,tc)}${equiv}</td><td style="text-align:right;white-space:nowrap;"><button class="btn-ghost" data-act="edit-tx" data-id="${esc(tx.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✎</button><button class="btn-ghost" data-act="del-tx" data-id="${esc(tx.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✕</button></td></tr>`;
-                }).join("")||`<tr><td colspan="6" class="subtle" style="text-align:center;padding:20px;">No transactions match filters.</td></tr>`}
-              </tbody></table></div>
-            </div>
-            <div class="col-5 glass-card pad" style="gap:10px;display:flex;flex-direction:column;">
-              <div class="row-between wrap" style="gap:8px;">
-                <h2 class="card-h" style="font-size:14.5px;">Bills &amp; Renewals</h2>
-                <button class="btn btn-sm" data-act="add-rec" type="button">+ Add</button>
-              </div>
-              <div class="row-between wrap" style="gap:8px;">
-                <div class="nav-pill-bar" style="padding:2px;">
-                  ${[["all","All"],["overdue",`Overdue${overdueBills.length?` (${overdueBills.length})`:""}`],["personal","Personal"],["business","Business"]].map(([k,lbl])=>`<button class="nav-tab ${billFilter===k?"active":""}" style="padding:3px 9px;font-size:10.5px;" data-act="bill-filter" data-val="${k}" type="button">${esc(lbl)}</button>`).join("")}
-                </div>
-                ${overdueBills.length?`<span class="chip-tag tabular" style="background:var(--coral-bg);color:var(--coral);">Overdue: ${fmtMoney(overdueTotal,base)}</span>`:""}
-              </div>
-              ${overdueBills.length?`<label class="row subtle" style="font-size:11px;gap:6px;cursor:pointer;"><input id="toggle-overdue-nw" type="checkbox" ${includeOverdueInNW?"checked":""} />Subtract overdue bills from Net Worth</label>`:""}
-              <div style="display:flex;flex-direction:column;gap:7px;max-height:340px;overflow-y:auto;">${visibleBills.map(({r,eff,due})=>{
-                const rc=String(r.currency||base).toUpperCase(), freqLbl=String(r.frequency||"monthly").replace("_","-");
-                const isSoon = eff==="upcoming" && due && due>=today && daysBetween(today,due)<=billRemindDays(r);
-                const badgeBg = eff==="overdue"?"var(--coral-bg)":eff==="paid"?"var(--mint-bg)":isSoon?"var(--sand-bg)":"rgba(255,255,255,0.06)";
-                const badgeFg = eff==="overdue"?"var(--coral)":eff==="paid"?"var(--mint)":isSoon?"var(--sand)":"var(--muted)";
-                const badgeTxt = eff==="overdue"?"Overdue":eff==="paid"?"Paid":isSoon?"Due soon":"Upcoming";
-                const equiv = rc!==base ? `<div class="subtle tabular" style="font-size:10px;">≈ ${fmtMoney(convertAmt(r.amount,rc,base),base)}</div>` : "";
-                return `<div class="item-row wrap" style="gap:8px;${eff==="paid"?"opacity:0.55;":""}"><div class="grow" style="min-width:130px;"><div class="row wrap" style="gap:5px;"><strong class="truncate ${eff==="paid"?"done-text":""}" style="font-size:12.5px;">${esc(r.title)}</strong><span class="chip-tag" style="background:${badgeBg};color:${badgeFg};">${badgeTxt}</span></div><div class="subtle tabular" style="margin-top:2px;">${esc(r.scope==="business"?"Business":"Personal")} · ${esc(freqLbl)} · ${esc(r.category||"Other")}${due?` · ${esc(due)}`:""}</div></div><div class="row" style="gap:6px;flex-shrink:0;"><div style="text-align:right;"><div class="tabular" style="font-size:12px;font-weight:600;color:${r.type==="income"?"var(--mint)":eff==="overdue"?"var(--coral)":"var(--text)"};">${fmtMoney(r.amount,rc)}</div>${equiv}</div>${eff!=="paid"?`<button class="btn btn-emerald btn-sq btn-sm" data-act="mark-rec" data-id="${esc(r.id)}" type="button" style="padding:4px 8px;font-size:10px;">Mark Paid</button>`:""}<button class="btn-ghost" data-act="edit-rec" data-id="${esc(r.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✎</button></div></div>`;
-              }).join("")||`<div style="padding:14px 4px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;"><span class="subtle">No bills or renewals match this filter.</span><div class="row wrap" style="gap:6px;"><button class="btn btn-sm" data-act="quick-bill" data-preset="bill" type="button">+ Rent / Bill</button><button class="btn btn-violet btn-sm" data-act="quick-bill" data-preset="renewal" type="button">+ Annual Renewal</button></div></div>`}</div>
-              <div style="border-top:1px solid var(--glass-border);padding-top:10px;margin-top:auto;">
-                <div class="subtle" style="font-weight:600;margin-bottom:6px;color:var(--muted);">Categories</div>
-                <div class="row wrap" style="gap:5px;margin-bottom:8px;">${(state.categories||[]).map((c)=>`<span class="chip" style="padding:2px 8px;font-size:10.5px;">${esc(c)}<button class="btn-ghost" data-act="del-cat" data-val="${esc(c)}" type="button" style="border:none;cursor:pointer;padding:0 2px;">✕</button></span>`).join("")}</div>
-                <form id="cat-form" class="row"><input id="cat-input" class="input" maxlength="32" placeholder="Add category…" required /><button class="btn btn-sq btn-sm" type="submit">Add</button></form>
-              </div>
-            </div>
+          ${overdueBills.length?`<label class="row subtle" style="font-size:11px;gap:6px;cursor:pointer;"><input id="toggle-overdue-nw" type="checkbox" ${includeOverdueInNW?"checked":""} />Subtract overdue bills from Net Worth</label>`:""}
+          <div style="display:flex;flex-direction:column;gap:7px;max-height:320px;overflow-y:auto;">${visibleBills.map(({r,eff,due})=>{
+            const rc=String(r.currency||base).toUpperCase(), freqLbl=String(r.frequency||"monthly").replace("_","-");
+            const isSoon = eff==="upcoming" && due && due>=today && daysBetween(today,due)<=billRemindDays(r);
+            const badgeBg = eff==="overdue"?"var(--coral-bg)":eff==="paid"?"var(--mint-bg)":isSoon?"var(--sand-bg)":"rgba(255,255,255,0.06)";
+            const badgeFg = eff==="overdue"?"var(--coral)":eff==="paid"?"var(--mint)":isSoon?"var(--sand)":"var(--muted)";
+            const badgeTxt = eff==="overdue"?"Overdue":eff==="paid"?"Paid":isSoon?"Due soon":"Upcoming";
+            const equiv = rc!==base ? `<div class="subtle tabular" style="font-size:10px;">≈ ${fmtMoney(convertAmt(r.amount,rc,base),base)}</div>` : "";
+            return `<div class="item-row wrap" style="gap:8px;${eff==="paid"?"opacity:0.55;":""}"><div class="grow" style="min-width:130px;"><div class="row wrap" style="gap:5px;"><strong class="truncate ${eff==="paid"?"done-text":""}" style="font-size:12.5px;">${esc(r.title)}</strong><span class="chip-tag" style="background:${badgeBg};color:${badgeFg};">${badgeTxt}</span></div><div class="subtle tabular" style="margin-top:2px;">${esc(r.scope==="business"?"Business":"Personal")} · ${esc(freqLbl)} · ${esc(r.category||"Other")}${due?` · ${esc(due)}`:""}</div></div><div class="row" style="gap:6px;flex-shrink:0;"><div style="text-align:right;"><div class="tabular" style="font-size:12px;font-weight:600;color:${r.type==="income"?"var(--mint)":eff==="overdue"?"var(--coral)":"var(--text)"};">${fmtMoney(r.amount,rc)}</div>${equiv}</div>${eff!=="paid"?`<button class="btn btn-emerald btn-sq btn-sm" data-act="mark-rec" data-id="${esc(r.id)}" type="button" style="padding:4px 8px;font-size:10px;">Mark Paid</button>`:""}<button class="btn-ghost" data-act="edit-rec" data-id="${esc(r.id)}" type="button" style="border:none;cursor:pointer;font-size:11px;">✎</button></div></div>`;
+          }).join("")||`<div style="padding:10px 2px;"><span class="subtle">No bills or renewals match this filter.</span></div>`}</div>
+          <div class="row wrap" style="gap:6px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.05);">
+            <button class="btn btn-sm" data-act="quick-bill" data-preset="bill" type="button">+ Rent / Bill</button>
+            <button class="btn btn-violet btn-sm" data-act="quick-bill" data-preset="renewal" type="button">+ Annual Renewal</button>
           </div>`;
+
+        $("cat-form")?.addEventListener("submit", (e) => { e.preventDefault(); const v=$("cat-input").value.trim(); if (!v||state.categories.includes(v)) return; state.categories.push(v); queueSave(true); render(); });
+        $("toggle-overdue-nw")?.addEventListener("change", (e) => { includeOverdueInNW = e.target.checked; render(); });
+        catsHost.querySelectorAll("[data-act]").forEach((el) => el.addEventListener("click", () => handleAct(el)));
+        billsHost.querySelectorAll("[data-act]").forEach((el) => el.addEventListener("click", () => handleAct(el)));
       }
 
       function renderBalance() {
@@ -1831,7 +1972,6 @@
         $("plan-form")?.addEventListener("submit", (e) => { e.preventDefault(); const t=$("plan-input").value.trim(); if (!t) return; const p=$("plan-pillar").value, c=PILLARS[p].cat; state.tasks.push({ id:newId("t"), title:t, pillar:p, category:c, date:selectedDate, time:"", duration_min:30, done:false, priority:2, private:c==="money" }); queueSave(true); render(); });
         $("top3-form")?.addEventListener("submit", (e) => { e.preventDefault(); const v=$("top3-input").value.trim(); if (!v) return; const a=state.top3_by_day[selectedDate]||=[]; a.push({ id:newId("p"), text:v, done:false }); if (a.length>3) a.shift(); queueSave(true); render(); });
         $("dump-form")?.addEventListener("submit", (e) => { e.preventDefault(); const v=$("dump-input").value.trim(); if (!v) return; state.brain_dump.unshift({ id:newId("d"), text:v, tag:$("dump-tag").value }); queueSave(true); render(); });
-        $("cat-form")?.addEventListener("submit", (e) => { e.preventDefault(); const v=$("cat-input").value.trim(); if (!v||state.categories.includes(v)) return; state.categories.push(v); queueSave(true); render(); });
         $("send-magic-btn")?.addEventListener("click", () => openMagic($("dump-input")?.value.trim() || ""));
         $("journal-input")?.addEventListener("input", (e) => { state.journals[selectedDate] = e.target.value; queueSave(false); });
         $("no-spend-btn")?.addEventListener("click", () => { const c = state.checkins[selectedDate] ||= { mood:4, energy:4, no_spend:false }; c.no_spend = !c.no_spend; queueSave(true); render(); });
@@ -1842,7 +1982,6 @@
         $("lf-q")?.addEventListener("input", (e) => { ledgerFilters.q = e.target.value; const pos = e.target.selectionStart; render(); const el = $("lf-q"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } });
         $("lf-type")?.addEventListener("change", (e) => { ledgerFilters.type = e.target.value; render(); });
         $("lf-acc")?.addEventListener("change", (e) => { ledgerFilters.account = e.target.value; render(); });
-        $("toggle-overdue-nw")?.addEventListener("change", (e) => { includeOverdueInNW = e.target.checked; render(); });
         host.querySelectorAll("[data-bs]").forEach((el) => { el.addEventListener("input", () => { state.balance.scores[el.dataset.bs] = Number(el.value); queueSave(false); }); el.addEventListener("change", () => render()); });
         for (const [id,k] of [["bal-sleep","sleep_per_night"],["bal-work","work_per_week"],["bal-chores","chores_per_week"]]) $(id)?.addEventListener("change", (e) => { state.balance[k] = Math.max(0, num(e.target.value)); syncCanonicalBalance(); queueSave(true); render(); });
         host.querySelectorAll("[data-act]").forEach((el) => el.addEventListener("click", () => handleAct(el)));
@@ -1868,6 +2007,9 @@
         else if (a==="refresh-fx") fetchRates(true);
         else if (a==="open-tx") openTxModal({ type: "expense" });
         else if (a==="open-transfer") openTxModal({ type: "transfer" });
+        else if (a==="open-bills") openSettings("bills");
+        else if (a==="ledger-range") { ledgerFilters.range = el.dataset.val; render(); }
+        else if (a==="export-csv") exportLedgerCsv();
         else if (a==="edit-tx") openTxModal({ id: el.dataset.id });
         else if (a==="del-tx") { const prev=state.transactions.find((x)=>x.id===el.dataset.id); state.transactions=state.transactions.filter((x)=>x.id!==el.dataset.id); queueSave(true); render(); if(prev) showToast("Transaction deleted","Undo",()=>{state.transactions.unshift(prev);queueSave(true);render();},6000); }
         else if (a==="add-acc") openAccountModal();
@@ -1958,11 +2100,17 @@
       });
 
       // Settings
-      $("open-settings").addEventListener("click", async () => {
+      async function openSettings(section = "") {
         openModal("settings-modal"); const f = meta.features || {};
         $("settings-features").innerHTML = [["Gemini AI",f.ai],["Telegram Bot (Owner Locked)",f.telegram],["Apple Calendar (.ics Redacted)",f.ics],["TOTP 2FA",meta.totp_required],["Timezone",true,meta.timezone]].map(([l,on,val])=>`<div class="item-row" style="font-size:12px;"><span class="muted">${esc(l)}</span><strong style="color:${on?"var(--mint)":"var(--sand)"};">${esc(val || (on?"Enabled":"Not set"))}</strong></div>`).join("");
+        renderSettingsExtras();
+        if (section === "bills") {
+          $("settings-bills").open = true;
+          setTimeout(() => $("settings-bills").scrollIntoView({ behavior: "smooth", block: "nearest" }), 20);
+        }
         try { const info = await api("/api/ics-info"); $("ics-url-input").value = info.enabled ? info.url : "Disabled — set ICS_FEED_TOKEN in .env"; } catch { $("ics-url-input").value = "Unavailable"; }
-      });
+      }
+      $("open-settings").addEventListener("click", () => openSettings());
       $("copy-ics-btn").addEventListener("click", async () => { const v = $("ics-url-input").value; if (!v.startsWith("http")) return; try { await navigator.clipboard.writeText(v); showToast("Calendar URL copied"); } catch { $("ics-url-input").select(); } });
       $("backup-btn").addEventListener("click", async () => { try { showToast(`Backup: ${(await api("/api/backup", { method: "POST" })).backup}`); } catch (err) { showToast(err.message); } });
       $("logout-btn").addEventListener("click", async () => { await api("/api/auth/logout", { method: "POST" }).catch(()=>{}); closeModal("settings-modal"); showLogin(); });
