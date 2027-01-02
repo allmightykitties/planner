@@ -689,14 +689,26 @@ class Database:
                 "SELECT version, data_json, updated_at FROM app_state WHERE id = 1"
             ).fetchone()
             current_version = row["version"]
-            current_state = migrate_state(json.loads(row["data_json"]))
+            current_raw = row["data_json"]
+            current_state = migrate_state(json.loads(current_raw))
             updated_state, extra = mutator(copy.deepcopy(current_state), current_version)
             validated = validate_state(updated_state)
+            new_raw = json.dumps(validated, ensure_ascii=False)
+            # Do not bump version or rewrite SQLite when nothing actually changed.
+            if new_raw == current_raw or validated == current_state:
+                conn.rollback()
+                return {
+                    "version": current_version,
+                    "updated_at": row["updated_at"],
+                    "state": current_state,
+                    "prev_state": current_state,
+                    "prev_version": current_version,
+                }, extra
             now = utc_now_iso()
             new_version = current_version + 1
             conn.execute(
                 "UPDATE app_state SET version = ?, data_json = ?, updated_at = ? WHERE id = 1",
-                (new_version, json.dumps(validated, ensure_ascii=False), now),
+                (new_version, new_raw, now),
             )
             conn.commit()
             return {

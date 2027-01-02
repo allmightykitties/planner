@@ -173,6 +173,19 @@ class PlannerRuntime:
         now_hhmm = now_local.strftime("%H:%M")
         today = now_local.strftime("%Y-%m-%d")
 
+        # Read-only fast path: skip write transaction completely when nothing is due.
+        snapshot = self.db.get_state()["state"]
+        has_due = any(
+            r.get("enabled", True)
+            and (
+                (r.get("repeat", "once") == "once" and not r.get("sent", False) and r.get("fire_at") and str(r["fire_at"]) <= now_stamp)
+                or (r.get("repeat", "once") == "daily" and str(r.get("fire_at", "")) == now_hhmm and r.get("last_sent_date") != today)
+            )
+            for r in snapshot.get("reminders", [])
+        )
+        if not has_due:
+            return
+
         def pick_due(state: dict[str, Any], _ver: int) -> tuple[dict[str, Any], list[str]]:
             due: list[str] = []
             for r in state.get("reminders", []):

@@ -342,9 +342,12 @@
     </header>
 
     <main class="main-wrap">
-      <div id="conflict-banner" class="alert alert-warn row-between hidden" style="margin:0 0 16px;">
+      <div id="conflict-banner" class="alert alert-warn row-between wrap hidden" style="margin:0 0 16px;">
         <span>Another device or Telegram updated your planner.</span>
-        <button id="reload-latest" class="btn btn-sm" type="button">Reload latest</button>
+        <div class="row" style="gap:8px;">
+          <button id="overwrite-mine" class="btn btn-amber btn-sm" type="button">Keep Mine &amp; Overwrite</button>
+          <button id="reload-latest" class="btn btn-sm" type="button">Reload latest</button>
+        </div>
       </div>
       <div id="tab-content"></div>
     </main>
@@ -552,10 +555,12 @@
       const DEFAULT_COLORS = ["#8b5cf6","#10b981","#f59e0b","#f43f5e","#38bdf8","#fb923c"];
 
       let meta = { timezone: "Asia/Dubai", features: {}, totp_required: false };
-      let csrfToken = "", state = null, version = 1, captures = [];
+      let csrfToken = "", state = null, lastSyncedState = null, version = 1, captures = [];
       let activeTab = "today", selectedDate = "", editingYearKey = null, currentTxType = "expense";
-      let saveTimer = null, toastTimer = null, toastCb = null, timerInt = null, timerSec = 0, orbTimer = null;
+      let saveTimer = null, savingInFlight = false, saveDirty = false, activeSavePromise = null;
+      let toastTimer = null, toastCb = null, timerInt = null, timerSec = 0, orbTimer = null;
       let ledgerFilters = { q: "", type: "", account: "" };
+      const cloneObj = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -587,16 +592,17 @@
       const addFreq = (iso, f) => { const d = new Date(iso+"T12:00:00Z"); if (f==="weekly") d.setUTCDate(d.getUTCDate()+7); else if (f==="yearly") d.setUTCFullYear(d.getUTCFullYear()+1); else d.setUTCMonth(d.getUTCMonth()+1); return d.toISOString().slice(0,10); };
 
       // Deterministic recomputation mirroring backend/db.py
-      function recomputeFinance() {
-        const am = Object.fromEntries((state.accounts||[]).map((a)=>[a.id,a]));
-        const gm = Object.fromEntries((state.goals||[]).map((g)=>[g.id,g]));
-        const dm = Object.fromEntries((state.debts||[]).map((d)=>[d.id,d]));
+      function recomputeFinance(target = state) {
+        if (!target) return target;
+        const am = Object.fromEntries((target.accounts||[]).map((a)=>[a.id,a]));
+        const gm = Object.fromEntries((target.goals||[]).map((g)=>[g.id,g]));
+        const dm = Object.fromEntries((target.debts||[]).map((d)=>[d.id,d]));
         Object.values(am).forEach((a)=>{ a.balance = rnd2(a.opening_balance); });
         Object.values(gm).forEach((g)=>{ g.current_amount = Math.max(0, rnd2(g.opening_amount)); });
         Object.values(dm).forEach((d)=>{ d.remaining_amount = Math.max(0, rnd2(d.opening_remaining ?? d.total_amount)); });
         const out = (id, v) => { const a = am[id]; if (a) a.balance = rnd2(a.balance + (LIABILITY_TYPES.has(a.type)?v:-v)); };
         const inc = (id, v) => { const a = am[id]; if (a) a.balance = rnd2(a.balance + (LIABILITY_TYPES.has(a.type)?-v:v)); };
-        for (const tx of state.transactions || []) {
+        for (const tx of target.transactions || []) {
           const v = Math.max(0, rnd2(tx.amount)); if (!v) continue;
           const t = tx.type === "savings" ? "goal_deposit" : tx.type;
           const g = gm[tx.goal_id], d = dm[tx.debt_id], baked = !!tx._legacy_baked;
@@ -616,6 +622,7 @@
             if (!baked && g) g.current_amount = rnd2(g.current_amount + v);
           }
         }
+        return target;
       }
 
       function computeTotals() {
@@ -684,7 +691,8 @@
       }
 
       function showLogin(msg = "") {
-        clearInterval(orbTimer); clearInterval(timerInt); timerInt = null; state = null; csrfToken = "";
+        cancelPendingSave();
+        clearInterval(orbTimer); clearInterval(timerInt); timerInt = null; state = null; lastSyncedState = null; csrfToken = "";
         $("app-view").classList.add("hidden"); $("login-view").classList.remove("hidden");
         $("totp-field").classList.toggle("hidden", !meta.totp_required);
         $("login-error").classList.toggle("hidden", !msg); if (msg) $("login-error").textContent = msg;
@@ -701,26 +709,189 @@
           csrfToken = me.csrf_token || ""; await loadState(); showApp();
         } catch (err) { showLogin(err.message); }
       }
-      async function loadState() {
-        const snap = await api("/api/state");
-        version = snap.version; state = snap.state; captures = snap.captures || [];
-        ensureExt(); $("conflict-banner").classList.add("hidden"); setSync("ok", "Synced");
+      function cancelPendingSave() {
+        clearTimeout(saveTimer); saveTimer = null; saveDirty = false;
       }
-      function queueSave(immediate = false) {
-        recomputeFinance(); clearTimeout(saveTimer); setSync("saving", "Saving…");
-        if (immediate) flushSave(); else saveTimer = setTimeout(flushSave, 400);
-      }
-      async function flushSave() {
-        if (!state) return;
-        try {
-          const res = await api("/api/state", { method: "PUT", body: { expected_version: version, state } });
-          version = res.version; state = res.state; ensureExt(); setSync("ok", "Synced"); $("conflict-banner").classList.add("hidden");
-        } catch (err) {
-          if (err.status === 409) { setSync("error", "Conflict"); $("conflict-banner").classList.remove("hidden"); }
-          else { setSync("error", "Offline"); showToast(err.message); }
+      async function settleInFlightSave(flushDirty = false) {
+        clearTimeout(saveTimer); saveTimer = null;
+        if (!flushDirty) saveDirty = false;
+        if (activeSavePromise) await activeSavePromise.catch(() => {});
+        if (flushDirty && saveDirty && state) await flushSave();
+        if (flushDirty && (saveDirty || !$("conflict-banner").classList.contains("hidden"))) {
+          throw new Error("Save pending or conflicted — resolve sync first.");
         }
       }
+      function applyServerState(res) {
+        if (res.version !== undefined) version = res.version;
+        if (res.state) {
+          state = res.state;
+          lastSyncedState = cloneObj(res.state);
+          ensureExt();
+        }
+        $("conflict-banner").classList.add("hidden");
+        setSync("ok", "Synced");
+      }
+      // Compare items ignoring derived finance fields recomputed by recomputeFinance().
+      const stripDerived = (x) => {
+        if (!x || typeof x !== "object") return x;
+        const { balance, current_amount, remaining_amount, ...rest } = x;
+        return rest;
+      };
+      // 3-way merge of unsaved local edits onto fresh server state (union by id, preserving newer local changes).
+      function mergeById(baseArr, localArr, serverArr, prependNew = false) {
+        const bList = Array.isArray(baseArr) ? baseArr : [];
+        const lList = Array.isArray(localArr) ? localArr : [];
+        const sList = Array.isArray(serverArr) ? serverArr : [];
+        const bMap = new Map(bList.map((x) => [x.id, x]));
+        const lMap = new Map(lList.map((x) => [x.id, x]));
+        const sMap = new Map(sList.map((x) => [x.id, x]));
+        const localAdded = lList.filter((x) => x && x.id && !bMap.has(x.id) && !sMap.has(x.id));
+        const out = [];
+        const seen = new Set();
+        const pushItem = (item) => { if (item && item.id && !seen.has(item.id)) { seen.add(item.id); out.push(cloneObj(item)); } };
+        if (prependNew) localAdded.forEach(pushItem);
+        for (const sItem of sList) {
+          const id = sItem?.id; if (!id) continue;
+          const inBase = bMap.has(id), inLocal = lMap.has(id);
+          if (inBase && !inLocal) continue; // deleted locally
+          if (inLocal) {
+            const lItem = lMap.get(id), bItem = bMap.get(id);
+            const localChanged = !inBase || JSON.stringify(stripDerived(lItem)) !== JSON.stringify(stripDerived(bItem));
+            if (localChanged) {
+              const chosen = cloneObj(lItem);
+              if (Array.isArray(sItem.pending_payments)) {
+                chosen.pending_payments = mergeById(bItem?.pending_payments, lItem.pending_payments, sItem.pending_payments, false);
+              }
+              pushItem(chosen);
+              continue;
+            }
+          }
+          pushItem(sItem);
+        }
+        if (!prependNew) localAdded.forEach(pushItem);
+        return out;
+      }
+      function mergeStates(base, local, server) {
+        const b = base || {}, l = local || {}, s = cloneObj(server || {});
+        const idArrays = [
+          ["accounts", false], ["goals", false], ["debts", false], ["recurring", false],
+          ["tasks", false], ["habits", false], ["reminders", false],
+          ["transactions", true], ["brain_dump", true],
+        ];
+        for (const [k, prepend] of idArrays) {
+          if (Array.isArray(s[k]) || Array.isArray(l[k])) s[k] = mergeById(b[k], l[k], s[k], prepend);
+        }
+        const bCats = new Set(b.categories || []), lCats = new Set(l.categories || []);
+        const sCats = (s.categories || []).filter((c) => !(bCats.has(c) && !lCats.has(c)));
+        for (const c of l.categories || []) if (!sCats.includes(c)) sCats.push(c);
+        s.categories = sCats;
+        for (const k of ["habit_logs","day_ratings","top3_by_day","journals","focus_blocks","checkins","year_milestones"]) {
+          const bm = b[k] || {}, lm = l[k] || {}, sm = Object.assign({}, s[k] || {});
+          for (const key of Object.keys(bm)) if (!(key in lm)) delete sm[key];
+          for (const key of Object.keys(lm)) {
+            if (!(key in bm) || JSON.stringify(lm[key]) !== JSON.stringify(bm[key])) sm[key] = cloneObj(lm[key]);
+          }
+          s[k] = sm;
+        }
+        for (const k of ["currency","focus_note","year","balance"]) {
+          if (k in l && JSON.stringify(l[k]) !== JSON.stringify(b[k])) s[k] = cloneObj(l[k]);
+        }
+        return recomputeFinance(s);
+      }
+      async function loadState() {
+        await settleInFlightSave();
+        const snap = await api("/api/state");
+        captures = snap.captures || [];
+        applyServerState(snap);
+      }
+      function queueSave(immediate = false) {
+        if (!state) return;
+        recomputeFinance();
+        saveDirty = true;
+        clearTimeout(saveTimer); saveTimer = null;
+        setSync("saving", "Saving…");
+        if (savingInFlight) return; // loop in flushSave sends the next PUT after current completes
+        if (immediate) flushSave();
+        else saveTimer = setTimeout(flushSave, 400);
+      }
+      async function flushSave() {
+        if (!state || savingInFlight) return;
+        clearTimeout(saveTimer); saveTimer = null;
+        savingInFlight = true;
+        activeSavePromise = (async () => {
+          try {
+            while (saveDirty && state) {
+              const sentSnapshot = cloneObj(state);
+              saveDirty = false;
+              try {
+                const res = await api("/api/state", { method: "PUT", body: { expected_version: version, state: sentSnapshot } });
+                version = res.version;
+                lastSyncedState = cloneObj(res.state);
+                if (!saveDirty) { state = res.state; ensureExt(); setSync("ok", "Synced"); }
+                $("conflict-banner").classList.add("hidden");
+              } catch (err) {
+                if (err.status === 409) {
+                  // Fetch latest, 3-way merge unsaved local edits onto server state, and retry PUT once.
+                  let fresh;
+                  try {
+                    fresh = await api("/api/state");
+                  } catch (fetchErr) {
+                    saveDirty = true;
+                    setSync("error", "Offline");
+                    showToast(fetchErr.message);
+                    break;
+                  }
+                  const merged = mergeStates(lastSyncedState, state, fresh.state);
+                  state = merged; ensureExt();
+                  try {
+                    const retry = await api("/api/state", { method: "PUT", body: { expected_version: fresh.version, state: cloneObj(merged) } });
+                    version = retry.version;
+                    lastSyncedState = cloneObj(retry.state);
+                    if (!saveDirty) { state = retry.state; ensureExt(); setSync("ok", "Synced"); }
+                    $("conflict-banner").classList.add("hidden");
+                    render();
+                    showToast("Synced changes from another device");
+                  } catch (retryErr) {
+                    if (retryErr.status === 409) {
+                      version = fresh.version;
+                      lastSyncedState = cloneObj(fresh.state);
+                      saveDirty = false;
+                      setSync("error", "Conflict");
+                      $("conflict-banner").classList.remove("hidden");
+                      render();
+                    } else {
+                      saveDirty = true;
+                      setSync("error", "Offline");
+                      showToast(retryErr.message);
+                    }
+                    break;
+                  }
+                } else {
+                  saveDirty = true;
+                  setSync("error", "Offline");
+                  showToast(err.message);
+                  break;
+                }
+              }
+            }
+          } finally {
+            savingInFlight = false;
+            activeSavePromise = null;
+          }
+        })();
+        return activeSavePromise;
+      }
       $("reload-latest").addEventListener("click", async () => { await loadState(); render(); showToast("Reloaded latest state"); });
+      $("overwrite-mine").addEventListener("click", async () => {
+        if (!state) return;
+        await settleInFlightSave();
+        try {
+          const fresh = await api("/api/state");
+          version = fresh.version;
+          const res = await api("/api/state", { method: "PUT", body: { expected_version: version, state: cloneObj(state) } });
+          applyServerState(res); render(); showToast("Saved your version");
+        } catch (err) { showToast(err.message); }
+      });
       $("login-form").addEventListener("submit", async (e) => {
         e.preventDefault(); $("login-submit").disabled = true; $("login-error").classList.add("hidden");
         try {
@@ -1271,7 +1442,7 @@
         $("magic-history").querySelectorAll("[data-undo-cap]").forEach((b) => b.addEventListener("click", () => undoCapture(b.dataset.undoCap)));
       }
       async function undoCapture(id) {
-        try { const res = await api(`/api/capture/${encodeURIComponent(id)}/undo`, { method: "POST" }); version=res.version; state=res.state; ensureExt(); render(); renderCaptureHistory(); showToast("Capture undone; balances restored"); }
+        try { await settleInFlightSave(true); const res = await api(`/api/capture/${encodeURIComponent(id)}/undo`, { method: "POST" }); applyServerState(res); render(); renderCaptureHistory(); showToast("Capture undone; balances restored"); }
         catch (err) { showToast(err.message); }
       }
       function renderMagicPreview(cap) {
@@ -1280,7 +1451,7 @@
         box.innerHTML = `<div class="item-row" style="flex-direction:column;align-items:stretch;gap:8px;border-color:rgba(139,92,246,0.45);"><div class="row-between"><strong style="font-size:12.5px;">${esc(plan.summary||"Parsed actions")}</strong><span class="year-chip tabular">${Math.round((plan.confidence||0)*100)}%</span></div>${(plan.warnings||[]).length?`<div class="subtle" style="color:#fcd34d;">${esc(plan.warnings.join(" · "))}</div>`:""}${acts.map((a)=>`<div class="row-between wrap" style="padding-top:6px;border-top:1px solid rgba(255,255,255,0.06);font-size:12px;"><div><span class="chip-tag">${esc(a.type.replace("_"," "))}</span> <strong style="margin-left:4px;">${esc(a.reason||a.title)}</strong>${a.category?` <span class="chip-tag">${esc(a.category)}</span>`:""}${a.account_name?` <span class="subtle">${esc(a.account_name)}${a.to_account_name?" → "+esc(a.to_account_name):""}</span>`:""}</div><span class="subtle tabular">${a.amount?esc(fmtMoney(a.amount,a.currency)):""}</span></div>`).join("")}<div class="row" style="justify-content:flex-end;margin-top:4px;"><button id="cap-cancel" class="btn btn-sm" type="button">Cancel</button><button id="cap-ok" class="btn btn-emerald-solid btn-sm" type="button" ${acts.length?"":"disabled"}>Confirm</button></div></div>`;
         $("cap-cancel").addEventListener("click", async () => { await api(`/api/capture/${encodeURIComponent(cap.id)}/cancel`, { method: "POST" }).catch(()=>{}); box.classList.add("hidden"); renderCaptureHistory(); });
         $("cap-ok")?.addEventListener("click", async () => {
-          try { const res = await api(`/api/capture/${encodeURIComponent(cap.id)}/confirm`, { method: "POST" }); version=res.version; state=res.state; ensureExt(); box.classList.add("hidden"); $("magic-input").value=""; closeModal("magic-modal"); render(); showToast(res.summary.split("\n")[0]||"Applied!","Undo",()=>undoCapture(res.capture_id),10000); }
+          try { await settleInFlightSave(true); const res = await api(`/api/capture/${encodeURIComponent(cap.id)}/confirm`, { method: "POST" }); applyServerState(res); box.classList.add("hidden"); $("magic-input").value=""; closeModal("magic-modal"); render(); showToast(res.summary.split("\n")[0]||"Applied!","Undo",()=>undoCapture(res.capture_id),10000); }
           catch (err) { $("magic-error").textContent = err.message; $("magic-error").classList.remove("hidden"); }
         });
       }
