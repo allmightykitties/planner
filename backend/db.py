@@ -24,8 +24,8 @@ BALANCE_KEYS = (
     "transit",
 )
 
-ACCOUNT_TYPES = ("checking", "savings", "cash", "credit", "loan", "investment", "crypto")
-LIABILITY_TYPES = {"credit", "loan"}
+ACCOUNT_TYPES = ("checking", "savings", "cash", "credit", "loan", "rent", "business_license", "investment", "crypto")
+LIABILITY_TYPES = {"credit", "loan", "rent", "business_license"}
 TX_TYPES = ("income", "expense", "transfer", "debt_payment", "goal_deposit")
 RECURRING_FREQS = ("one_off", "weekly", "monthly", "yearly")
 BILL_SCOPES = ("personal", "business")
@@ -540,7 +540,8 @@ def finance_totals(state: dict[str, Any], usd_per_unit: dict[str, float] | None 
         bal = convert_amount(_num(a.get("balance", 0)), ac, base_ccy, rates)
         a_type = a.get("type", "checking")
         if a_type in LIABILITY_TYPES:
-            acc_liabilities += max(0.0, bal)
+            if a.get("include_in_net_worth", True):
+                acc_liabilities += max(0.0, bal)
         else:
             if a.get("include_in_net_worth", True):
                 assets += bal
